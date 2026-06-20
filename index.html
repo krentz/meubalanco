@@ -306,7 +306,7 @@
     </div>
     <div class="import-area" id="import-area" onclick="document.getElementById('import-input').click()">
       <i class="ti ti-file-upload" aria-hidden="true"></i>
-      <p>Toque para selecionar um arquivo .json<br><span style="font-size:11px;color:var(--text3);">Atenção: substitui os dados do mês atual</span></p>
+      <p>Toque para selecionar um arquivo .json<br><span style="font-size:11px;color:var(--text3);">Atenção: backup completo substitui todos os meses</span></p>
     </div>
     <input type="file" id="import-input" accept=".json" style="display:none">
 
@@ -910,7 +910,8 @@ document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{
 
 // ── EXPORT ───────────────────────────────────────────────────────────────────
 document.getElementById('open-exp').onclick=()=>{
-  document.getElementById('exp-period-label').textContent=MONTHS[m]+' / '+y;
+  const totalMeses=getAllMonthKeys().length;
+  document.getElementById('exp-period-label').textContent=`Backup JSON completo • ${totalMeses} ${totalMeses===1?'mês salvo':'meses salvos'}`;
   openOv('ov-exp');
 };
 document.getElementById('cancel-exp').onclick=()=>closeOv('ov-exp');
@@ -941,12 +942,69 @@ function triggerDownload(blob,filename){
   },1000);
 }
 
+function monthKeyRegex(k){
+  return /^mb_\d{4}_\d{1,2}$/.test(k);
+}
+function getAllMonthKeys(){
+  return Object.keys(localStorage)
+    .filter(monthKeyRegex)
+    .sort((a,b)=>{
+      const [,,ay,am]=a.split('_');
+      const [,,by,bm]=b.split('_');
+      if(parseInt(ay)!==parseInt(by))return parseInt(ay)-parseInt(by);
+      return parseInt(am)-parseInt(bm);
+    });
+}
+function buildFullBackup(){
+  const meses=getAllMonthKeys().map(k=>{
+    const [,,yr,mn]=k.split('_');
+    const ano=parseInt(yr),mes=parseInt(mn);
+    let lancamentos=[];
+    try{lancamentos=migrateData(JSON.parse(localStorage.getItem(k)||'[]'));}catch(e){lancamentos=[];}
+    return {chave:k,periodo:`${MONTHS[mes]} ${ano}`,mes,ano,lancamentos};
+  });
+  return {
+    app:'Meu Balanço',
+    formato:'mb_backup_full',
+    versao:2,
+    exportado_em:new Date().toISOString(),
+    contexto_atual:{periodo:`${MONTHS[m]} ${y}`,mes:m,ano:y},
+    recorrentes:loadRec(),
+    meses
+  };
+}
+function clearAllAppData(){
+  Object.keys(localStorage).forEach(k=>{
+    if(monthKeyRegex(k)||k==='mb_recorrentes')localStorage.removeItem(k);
+  });
+}
+function restoreFullBackup(payload){
+  const meses=Array.isArray(payload?.meses)?payload.meses:[];
+  clearAllAppData();
+  meses.forEach(item=>{
+    const ano=parseInt(item?.ano),mes=parseInt(item?.mes);
+    if(!Number.isInteger(ano)||!Number.isInteger(mes)||mes<0||mes>11)return;
+    const targetKey=`mb_${ano}_${mes}`;
+    const arr=Array.isArray(item?.lancamentos)?item.lancamentos:[];
+    localStorage.setItem(targetKey,JSON.stringify(migrateData(arr)));
+  });
+  const recs=Array.isArray(payload?.recorrentes)?payload.recorrentes:[];
+  localStorage.setItem('mb_recorrentes',JSON.stringify(migrateRec(recs)));
+  if(Number.isInteger(payload?.contexto_atual?.ano)&&Number.isInteger(payload?.contexto_atual?.mes)){
+    y=payload.contexto_atual.ano;
+    m=Math.min(11,Math.max(0,payload.contexto_atual.mes));
+  }
+  render();
+  alert(`Backup restaurado com sucesso! ${meses.length} ${meses.length===1?'mês restaurado':'meses restaurados'}.`);
+}
+
 // JSON export
 document.getElementById('exp-json').onclick=()=>{
-  const data=load();
-  const payload={periodo:`${MONTHS[m]} ${y}`,mes:m,ano:y,lancamentos:data};
+  const payload=buildFullBackup();
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-  shareOrDownload(blob,`meubalanco_${y}_${String(m+1).padStart(2,'0')}.json`);
+  const d=new Date();
+  const stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  shareOrDownload(blob,`meubalanco_backup_completo_${stamp}.json`);
 };
 
 // XLSX export
@@ -1049,10 +1107,22 @@ document.getElementById('import-input').onchange=function(){
   reader.onload=e=>{
     try{
       const parsed=JSON.parse(e.target.result);
-      const items=parsed.lancamentos||parsed;
+      // Full backup (all months + recorrentes)
+      if(Array.isArray(parsed?.meses)){
+        const ok=confirm('Este backup vai substituir todos os dados atuais (todos os meses). Deseja continuar?');
+        if(!ok)return;
+        restoreFullBackup(parsed);
+        closeOv('ov-exp');
+        return;
+      }
+
+      // Legacy single-month backup compatibility
+      const items=parsed?.lancamentos||parsed;
       if(!Array.isArray(items))throw new Error();
-      save(migrateData(items));render();closeOv('ov-exp');
-      alert('Dados importados com sucesso!');
+      save(migrateData(items));
+      render();
+      closeOv('ov-exp');
+      alert('Backup antigo importado no mês atual com sucesso.');
     } catch(err){
       alert('Arquivo inválido. Use um backup gerado pelo Meu Balanço.');
     }
