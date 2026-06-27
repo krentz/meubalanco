@@ -306,7 +306,7 @@
     </div>
     <div class="import-area" id="import-area" onclick="document.getElementById('import-input').click()">
       <i class="ti ti-file-upload" aria-hidden="true"></i>
-      <p>Toque para selecionar um arquivo .json<br><span style="font-size:11px;color:var(--text3);">Atenção: backup completo substitui todos os meses</span></p>
+      <p>Toque para selecionar um arquivo .json<br><span style="font-size:11px;color:var(--text3);">Atenção: substitui os dados do mês atual</span></p>
     </div>
     <input type="file" id="import-input" accept=".json" style="display:none">
 
@@ -784,18 +784,26 @@ document.getElementById('save-ent').onclick=()=>{
     data[editIdx]=item;
     save(data);
     if(rid){
-      // update or create recorrente template
+      // update or create recorrente template — preserve original inicio
       const recs=loadRec();
       const ri=recs.findIndex(r=>r.id===rid);
       const {tipo:rTipo,meses:rMeses}=recState['ent'];
-      const template={id:rid,tipo:'e',descricao:desc,valor:val,categoria:cat,inicio_ano:y,inicio_mes:m,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses}:{})};
+      const prev=ri>=0?recs[ri]:null;
+      const inicioA=prev&&prev.inicio_ano!=null?prev.inicio_ano:(oldItem.inicio_ano!=null?oldItem.inicio_ano:y);
+      const inicioM=prev&&prev.inicio_mes!=null?prev.inicio_mes:(oldItem.inicio_mes!=null?oldItem.inicio_mes:m);
+      const template={id:rid,tipo:'e',descricao:desc,valor:val,categoria:cat,inicio_ano:inicioA,inicio_mes:inicioM,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses}:{})};
       if(ri>=0)recs[ri]=template;else recs.push(template);
       saveRec(recs);
-      // update all other months that have this rid
-      Object.keys(localStorage).filter(k=>k.startsWith('mb_')&&k!==key()).forEach(k=>{
+      // propagate value + rec config to all months holding this rid
+      Object.keys(localStorage).filter(k=>k.startsWith('mb_')&&k!=='mb_recorrentes').forEach(k=>{
         try{
           const arr=JSON.parse(localStorage.getItem(k)||'[]');
-          const updated=arr.map(d=>d.recorrente_id===rid?{...d,descricao:desc,valor:val,categoria:cat}:d);
+          const updated=arr.map(d=>{
+            if(d.recorrente_id!==rid)return d;
+            const nd={...d,descricao:desc,valor:val,categoria:cat,rec_tipo:rTipo,inicio_ano:inicioA,inicio_mes:inicioM};
+            if(rTipo==='meses')nd.rec_meses=rMeses;else delete nd.rec_meses;
+            return nd;
+          });
           localStorage.setItem(k,JSON.stringify(updated));
         }catch(e){}
       });
@@ -806,7 +814,7 @@ document.getElementById('save-ent').onclick=()=>{
     if(recOn){
       const rid=uid();
       const {tipo:rTipo,meses:rMeses}=recState['ent'];
-      const template={id:rid,tipo:'e',descricao:desc,valor:val,categoria:cat,inicio_ano:y,inicio_mes:m,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses,rec_meses_restantes:rMeses}:{})};
+      const template={id:rid,tipo:'e',descricao:desc,valor:val,categoria:cat,inicio_ano:y,inicio_mes:m,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses}:{})};
       const recs=loadRec();recs.push(template);saveRec(recs);
       data.push({tipo:'e',descricao:desc,valor:val,categoria:cat,recorrente_id:rid,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses}:{}),inicio_ano:y,inicio_mes:m});
     } else {
@@ -836,13 +844,21 @@ document.getElementById('save-sai').onclick=()=>{
       const recs=loadRec();
       const ri=recs.findIndex(r=>r.id===rid);
       const {tipo:rTipo,meses:rMeses}=recState['sai'];
-      const template={id:rid,tipo:'s',descricao:desc,valor:val,categoria:cat,inicio_ano:y,inicio_mes:m,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses}:{})};
+      const prev=ri>=0?recs[ri]:null;
+      const inicioA=prev&&prev.inicio_ano!=null?prev.inicio_ano:(oldItem.inicio_ano!=null?oldItem.inicio_ano:y);
+      const inicioM=prev&&prev.inicio_mes!=null?prev.inicio_mes:(oldItem.inicio_mes!=null?oldItem.inicio_mes:m);
+      const template={id:rid,tipo:'s',descricao:desc,valor:val,categoria:cat,inicio_ano:inicioA,inicio_mes:inicioM,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses}:{})};
       if(ri>=0)recs[ri]=template;else recs.push(template);
       saveRec(recs);
-      Object.keys(localStorage).filter(k=>k.startsWith('mb_')&&k!==key()).forEach(k=>{
+      Object.keys(localStorage).filter(k=>k.startsWith('mb_')&&k!=='mb_recorrentes').forEach(k=>{
         try{
           const arr=JSON.parse(localStorage.getItem(k)||'[]');
-          const updated=arr.map(d=>d.recorrente_id===rid?{...d,descricao:desc,valor:val,categoria:cat}:d);
+          const updated=arr.map(d=>{
+            if(d.recorrente_id!==rid)return d;
+            const nd={...d,descricao:desc,valor:val,categoria:cat,rec_tipo:rTipo,inicio_ano:inicioA,inicio_mes:inicioM};
+            if(rTipo==='meses')nd.rec_meses=rMeses;else delete nd.rec_meses;
+            return nd;
+          });
           localStorage.setItem(k,JSON.stringify(updated));
         }catch(e){}
       });
@@ -852,7 +868,7 @@ document.getElementById('save-sai').onclick=()=>{
     if(recOn){
       const rid=uid();
       const {tipo:rTipo,meses:rMeses}=recState['sai'];
-      const template={id:rid,tipo:'s',descricao:desc,valor:val,categoria:cat,inicio_ano:y,inicio_mes:m,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses,rec_meses_restantes:rMeses}:{})};
+      const template={id:rid,tipo:'s',descricao:desc,valor:val,categoria:cat,inicio_ano:y,inicio_mes:m,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses}:{})};
       const recs=loadRec();recs.push(template);saveRec(recs);
       data.push({tipo:'s',descricao:desc,valor:val,categoria:cat,recorrente_id:rid,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses}:{}),inicio_ano:y,inicio_mes:m});
     } else {
@@ -910,8 +926,7 @@ document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{
 
 // ── EXPORT ───────────────────────────────────────────────────────────────────
 document.getElementById('open-exp').onclick=()=>{
-  const totalMeses=getAllMonthKeys().length;
-  document.getElementById('exp-period-label').textContent=`Backup JSON completo • ${totalMeses} ${totalMeses===1?'mês salvo':'meses salvos'}`;
+  document.getElementById('exp-period-label').textContent=MONTHS[m]+' / '+y;
   openOv('ov-exp');
 };
 document.getElementById('cancel-exp').onclick=()=>closeOv('ov-exp');
@@ -942,69 +957,12 @@ function triggerDownload(blob,filename){
   },1000);
 }
 
-function monthKeyRegex(k){
-  return /^mb_\d{4}_\d{1,2}$/.test(k);
-}
-function getAllMonthKeys(){
-  return Object.keys(localStorage)
-    .filter(monthKeyRegex)
-    .sort((a,b)=>{
-      const [,,ay,am]=a.split('_');
-      const [,,by,bm]=b.split('_');
-      if(parseInt(ay)!==parseInt(by))return parseInt(ay)-parseInt(by);
-      return parseInt(am)-parseInt(bm);
-    });
-}
-function buildFullBackup(){
-  const meses=getAllMonthKeys().map(k=>{
-    const [,,yr,mn]=k.split('_');
-    const ano=parseInt(yr),mes=parseInt(mn);
-    let lancamentos=[];
-    try{lancamentos=migrateData(JSON.parse(localStorage.getItem(k)||'[]'));}catch(e){lancamentos=[];}
-    return {chave:k,periodo:`${MONTHS[mes]} ${ano}`,mes,ano,lancamentos};
-  });
-  return {
-    app:'Meu Balanço',
-    formato:'mb_backup_full',
-    versao:2,
-    exportado_em:new Date().toISOString(),
-    contexto_atual:{periodo:`${MONTHS[m]} ${y}`,mes:m,ano:y},
-    recorrentes:loadRec(),
-    meses
-  };
-}
-function clearAllAppData(){
-  Object.keys(localStorage).forEach(k=>{
-    if(monthKeyRegex(k)||k==='mb_recorrentes')localStorage.removeItem(k);
-  });
-}
-function restoreFullBackup(payload){
-  const meses=Array.isArray(payload?.meses)?payload.meses:[];
-  clearAllAppData();
-  meses.forEach(item=>{
-    const ano=parseInt(item?.ano),mes=parseInt(item?.mes);
-    if(!Number.isInteger(ano)||!Number.isInteger(mes)||mes<0||mes>11)return;
-    const targetKey=`mb_${ano}_${mes}`;
-    const arr=Array.isArray(item?.lancamentos)?item.lancamentos:[];
-    localStorage.setItem(targetKey,JSON.stringify(migrateData(arr)));
-  });
-  const recs=Array.isArray(payload?.recorrentes)?payload.recorrentes:[];
-  localStorage.setItem('mb_recorrentes',JSON.stringify(migrateRec(recs)));
-  if(Number.isInteger(payload?.contexto_atual?.ano)&&Number.isInteger(payload?.contexto_atual?.mes)){
-    y=payload.contexto_atual.ano;
-    m=Math.min(11,Math.max(0,payload.contexto_atual.mes));
-  }
-  render();
-  alert(`Backup restaurado com sucesso! ${meses.length} ${meses.length===1?'mês restaurado':'meses restaurados'}.`);
-}
-
 // JSON export
 document.getElementById('exp-json').onclick=()=>{
-  const payload=buildFullBackup();
+  const data=load();
+  const payload={periodo:`${MONTHS[m]} ${y}`,mes:m,ano:y,lancamentos:data};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-  const d=new Date();
-  const stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-  shareOrDownload(blob,`meubalanco_backup_completo_${stamp}.json`);
+  shareOrDownload(blob,`meubalanco_${y}_${String(m+1).padStart(2,'0')}.json`);
 };
 
 // XLSX export
@@ -1107,22 +1065,10 @@ document.getElementById('import-input').onchange=function(){
   reader.onload=e=>{
     try{
       const parsed=JSON.parse(e.target.result);
-      // Full backup (all months + recorrentes)
-      if(Array.isArray(parsed?.meses)){
-        const ok=confirm('Este backup vai substituir todos os dados atuais (todos os meses). Deseja continuar?');
-        if(!ok)return;
-        restoreFullBackup(parsed);
-        closeOv('ov-exp');
-        return;
-      }
-
-      // Legacy single-month backup compatibility
-      const items=parsed?.lancamentos||parsed;
+      const items=parsed.lancamentos||parsed;
       if(!Array.isArray(items))throw new Error();
-      save(migrateData(items));
-      render();
-      closeOv('ov-exp');
-      alert('Backup antigo importado no mês atual com sucesso.');
+      save(migrateData(items));render();closeOv('ov-exp');
+      alert('Dados importados com sucesso!');
     } catch(err){
       alert('Arquivo inválido. Use um backup gerado pelo Meu Balanço.');
     }
