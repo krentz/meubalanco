@@ -7,5 +7,12 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Liberação de acesso: o usuário só lê o próprio status (pelo e-mail);
+    // a escrita é exclusiva da Cloud Function (Admin SDK ignora estas regras).
+    match /liberados/{email} {
+      allow read: if request.auth != null && request.auth.token.email == email;
+      allow write: if false;
+    }
+
   }
 }
