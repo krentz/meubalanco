@@ -10,6 +10,7 @@
       "firestore.rules",
       "firestore.indexes.json",
       "**/.*",
+      "**/.*/**",
       "**/node_modules/**",
       "*.bak",
       "README.md"
