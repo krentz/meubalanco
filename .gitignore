@@ -1,0 +1,4 @@
+.DS_Store
+index.html.bak
+node_modules/
+.firebase/

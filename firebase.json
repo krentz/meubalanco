@@ -1,0 +1,18 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "*.bak",
+      "README.md"
+    ],
+    "headers": [
+      {
+        "source": "/service-worker.js",
+        "headers": [ { "key": "Cache-Control", "value": "no-cache" } ]
+      }
+    ]
+  }
+}
