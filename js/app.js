@@ -8,20 +8,20 @@ const load    = ()=>{
     const raw=JSON.parse(localStorage.getItem(key())||'[]');
     const migrated=migrateData(raw);
     // persist migration silently if anything changed
-    if(JSON.stringify(raw)!==JSON.stringify(migrated))localStorage.setItem(key(),JSON.stringify(migrated));
+    if(JSON.stringify(raw)!==JSON.stringify(migrated))lsSet(key(),JSON.stringify(migrated));
     return migrated;
   }catch(e){return[];}
 };
-const save    = d=>localStorage.setItem(key(),JSON.stringify(d));
+const save    = d=>lsSet(key(),JSON.stringify(d));
 const loadRec = ()=>{
   try{
     const raw=JSON.parse(localStorage.getItem('mb_recorrentes')||'[]');
     const migrated=migrateRec(raw);
-    if(JSON.stringify(raw)!==JSON.stringify(migrated))localStorage.setItem('mb_recorrentes',JSON.stringify(migrated));
+    if(JSON.stringify(raw)!==JSON.stringify(migrated))lsSet('mb_recorrentes',JSON.stringify(migrated));
     return migrated;
   }catch(e){return[];}
 };
-const saveRec = d=>localStorage.setItem('mb_recorrentes',JSON.stringify(d));
+const saveRec = d=>lsSet('mb_recorrentes',JSON.stringify(d));
 const fmt     = n=>{ const num=parseFloat(n)||0; return 'R$ '+Math.abs(num).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); };
 const fmtNum  = n=>{ const num=parseFloat(n)||0; return Math.abs(num).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); };
 const uid     = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -58,7 +58,7 @@ function loadRaw(){
   try{
     const raw=JSON.parse(localStorage.getItem(key())||'[]');
     const migrated=migrateData(raw);
-    if(JSON.stringify(raw)!==JSON.stringify(migrated))localStorage.setItem(key(),JSON.stringify(migrated));
+    if(JSON.stringify(raw)!==JSON.stringify(migrated))lsSet(key(),JSON.stringify(migrated));
     return migrated;
   }catch(e){return[];}
 }
@@ -242,7 +242,7 @@ function del(i){
         if(!isFutureOrNow)return; // keep past months intact
         const arr=JSON.parse(localStorage.getItem(k)||'[]');
         const filtered=arr.filter(d=>d.recorrente_id!==rid);
-        if(filtered.length!==arr.length)localStorage.setItem(k,JSON.stringify(filtered));
+        if(filtered.length!==arr.length)lsSet(k,JSON.stringify(filtered));
       }catch(e){}
     });
     // 3. detach recorrente_id from past months (keep item, remove badge)
@@ -254,7 +254,7 @@ function del(i){
         if(!isPast)return;
         const arr=JSON.parse(localStorage.getItem(k)||'[]');
         const updated=arr.map(d=>d.recorrente_id===rid?{tipo:d.tipo,descricao:d.descricao,valor:d.valor,categoria:d.categoria}:d);
-        if(JSON.stringify(arr)!==JSON.stringify(updated))localStorage.setItem(k,JSON.stringify(updated));
+        if(JSON.stringify(arr)!==JSON.stringify(updated))lsSet(k,JSON.stringify(updated));
       }catch(e){}
     });
   } else {
@@ -333,7 +333,7 @@ document.getElementById('save-ent').onclick=()=>{
             if(rTipo==='meses')nd.rec_meses=rMeses;else delete nd.rec_meses;
             return nd;
           });
-          localStorage.setItem(k,JSON.stringify(updated));
+          lsSet(k,JSON.stringify(updated));
         }catch(e){}
       });
     }
@@ -388,7 +388,7 @@ document.getElementById('save-sai').onclick=()=>{
             if(rTipo==='meses')nd.rec_meses=rMeses;else delete nd.rec_meses;
             return nd;
           });
-          localStorage.setItem(k,JSON.stringify(updated));
+          lsSet(k,JSON.stringify(updated));
         }catch(e){}
       });
     }

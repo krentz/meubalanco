@@ -1,4 +1,4 @@
-const CACHE = 'meubalanco-v4';
+const CACHE = 'meubalanco-v5';
 const ASSETS = [
   '/',
   '/index.html',
@@ -7,7 +7,8 @@ const ASSETS = [
   '/icon-512.png',
   '/firebase-config.js',
   '/js/app.js',
-  '/js/auth.js'
+  '/js/auth.js',
+  '/js/cloud.js'
 ];
 
 self.addEventListener('install', e => {
