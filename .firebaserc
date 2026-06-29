@@ -1,5 +1,15 @@
 {
   "projects": {
     "default": "meu-balanco-bbedd"
-  }
+  },
+  "targets": {
+    "meu-balanco-bbedd": {
+      "hosting": {
+        "app": [
+          "meubalanco"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

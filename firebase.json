@@ -4,6 +4,7 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
+    "target": "app",
     "public": ".",
     "ignore": [
       "firebase.json",
