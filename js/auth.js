@@ -1,4 +1,4 @@
-// ── Autenticação (Etapa 1: login com Google) ──────────────────────────────────
+// ── Autenticação (login com Google e com e-mail/senha) ────────────────────────
 // Mantém o app travado atrás de uma tela de login até o usuário autenticar.
 // A sessão fica persistida localmente (IndexedDB), então depois do primeiro
 // login o usuário continua logado mesmo offline — offline-first preservado.
@@ -18,6 +18,10 @@
     if (!ACCESS_CONTROL_ENABLED) return true;
     const email = (user.email || '').toLowerCase();
     if (ALLOWLIST.includes(email)) return true;
+    // Contas de e-mail/senha precisam ter o e-mail verificado (o Google já vem
+    // verificado). Evita alguém cadastrar o e-mail de compra de outra pessoa.
+    const isPassword = (user.providerData || []).some(p => p.providerId === 'password');
+    if (isPassword && !user.emailVerified) return false;
     try {
       const doc = await firebase.firestore().collection('liberados').doc(email).get();
       return doc.exists && doc.data().liberado === true;
@@ -95,6 +99,87 @@
   });
 
   if (btnGoogle) btnGoogle.addEventListener('click', loginGoogle);
+
+  // ── Login / cadastro com e-mail e senha ──────────────────────────────────────
+  const emailForm = document.getElementById('email-form');
+  const emailInput = document.getElementById('email-input');
+  const passInput = document.getElementById('pass-input');
+  const btnEmail = document.getElementById('btn-email');
+  const linkToggle = document.getElementById('link-toggle');
+  const linkForgot = document.getElementById('link-forgot');
+  const msgBox = document.getElementById('auth-msg');
+  const subEl = document.getElementById('auth-sub');
+
+  const showMsg = (m) => { if (msgBox) { msgBox.textContent = m; msgBox.style.display = 'block'; } };
+  const clearMsg = () => { if (msgBox) { msgBox.textContent = ''; msgBox.style.display = 'none'; } };
+
+  let authMode = 'login'; // 'login' | 'signup'
+
+  function setMode(mode) {
+    authMode = mode;
+    if (btnEmail) btnEmail.textContent = mode === 'login' ? 'Entrar' : 'Criar conta';
+    if (linkToggle) linkToggle.textContent = mode === 'login' ? 'Criar conta' : 'Já tenho conta';
+    if (passInput) passInput.setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+    if (subEl) subEl.textContent = mode === 'login'
+      ? 'Entre para acessar seu planejamento financeiro.'
+      : 'Crie sua conta com o mesmo e-mail que usou na compra.';
+    clearErr(); clearMsg();
+  }
+
+  // Traduz os códigos de erro do Firebase para mensagens amigáveis.
+  function mapAuthError(err) {
+    switch (err && err.code) {
+      case 'auth/invalid-email': return 'E-mail inválido.';
+      case 'auth/user-not-found':
+      case 'auth/wrong-password':
+      case 'auth/invalid-credential': return 'E-mail ou senha incorretos.';
+      case 'auth/email-already-in-use': return 'Esse e-mail já tem conta. Tente entrar.';
+      case 'auth/weak-password': return 'Senha muito fraca (mínimo 6 caracteres).';
+      case 'auth/too-many-requests': return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
+      case 'auth/network-request-failed': return 'Sem conexão. Verifique a internet.';
+      default: return 'Erro: ' + (err && err.message ? err.message : 'tente novamente.');
+    }
+  }
+
+  if (linkToggle) linkToggle.addEventListener('click', (e) => {
+    e.preventDefault();
+    setMode(authMode === 'login' ? 'signup' : 'login');
+  });
+
+  if (emailForm) emailForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearErr(); clearMsg();
+    const email = emailInput.value.trim().toLowerCase();
+    const pass = passInput.value;
+    if (!email || pass.length < 6) { showErr('Informe e-mail e senha (mínimo 6 caracteres).'); return; }
+    btnEmail.disabled = true;
+    try {
+      if (authMode === 'login') {
+        await auth.signInWithEmailAndPassword(email, pass);
+      } else {
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        try { await cred.user.sendEmailVerification(); } catch (_) {}
+        showMsg('Conta criada! Enviamos um e-mail de verificação para você.');
+      }
+    } catch (err) {
+      showErr(mapAuthError(err));
+    } finally {
+      btnEmail.disabled = false;
+    }
+  });
+
+  if (linkForgot) linkForgot.addEventListener('click', async (e) => {
+    e.preventDefault();
+    clearErr(); clearMsg();
+    const email = emailInput.value.trim().toLowerCase();
+    if (!email) { showErr('Digite seu e-mail no campo acima e clique em "Esqueci minha senha" de novo.'); return; }
+    try {
+      await auth.sendPasswordResetEmail(email);
+      showMsg('Enviamos um link para redefinir sua senha. Confira seu e-mail.');
+    } catch (err) {
+      showErr(mapAuthError(err));
+    }
+  });
 
   // Logout (botão no topo, visível só quando logado).
   window.mbLogout = function () { auth.signOut(); };
