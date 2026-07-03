@@ -1,4 +1,4 @@
-const CACHE = 'meubalanco-v6';
+const CACHE = 'meubalanco-v8';
 const ASSETS = [
   '/',
   '/index.html',

@@ -7,7 +7,7 @@
 // O Hottok é guardado como secret (não fica no código):
 //   firebase functions:secrets:set HOTMART_HOTTOK
 
-const { onRequest } = require('firebase-functions/v2/https');
+const { onRequest, onCall } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
@@ -99,5 +99,20 @@ exports.hotmartWebhook = onRequest(
 
     logger.info('Liberação atualizada.', { email, liberado, status });
     res.status(200).send('OK');
+  }
+);
+
+// ── Verificação de liberação (usada pela tela de login, ANTES de autenticar) ──
+// As Security Rules bloqueiam a leitura anônima da coleção 'liberados'. Esta
+// callable pública recebe { email } e devolve só { liberado: bool } — não expõe
+// o documento inteiro nem permite listar. Serve pra orientar quem já comprou mas
+// ainda não criou conta ("seu acesso está liberado, só falta cadastrar").
+exports.verificarLiberacao = onCall(
+  { region: 'southamerica-east1' },
+  async (req) => {
+    const email = String(req.data?.email || '').toLowerCase().trim();
+    if (!email || !email.includes('@')) return { liberado: false };
+    const doc = await db.collection('liberados').doc(email).get();
+    return { liberado: doc.exists && doc.data().liberado === true };
   }
 );

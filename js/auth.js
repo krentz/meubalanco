@@ -8,26 +8,50 @@
   const provider = new firebase.auth.GoogleAuthProvider();
 
   // ── Controle de acesso (liberação via webhook Hotmart) ───────────────────────
-  // DESLIGADO até o webhook estar no ar e testado. Com `false`, nada muda:
-  // todo mundo que loga entra. Ligue (`true`) quando a coleção 'liberados'
-  // já estiver sendo populada pela Cloud Function.
-  const ACCESS_CONTROL_ENABLED = false;
+  // LIGADO: só entra quem está na ALLOWLIST ou tem `liberado: true` na coleção
+  // 'liberados' (populada pela Cloud Function do webhook da Hotmart).
+  const ACCESS_CONTROL_ENABLED = true;
   const ALLOWLIST = ['krentz.rafael@gmail.com']; // sempre liberados (dono/admin)
 
-  async function isAllowed(user) {
-    if (!ACCESS_CONTROL_ENABLED) return true;
+  // Link de compra do acesso (checkout da Hotmart).
+  const PURCHASE_URL = 'https://pay.hotmart.com/O106585271M?bid=1783113593135';
+
+  // Consulta a liberação SEM estar logado (usada na tela de login pra orientar
+  // quem já comprou mas ainda não criou conta). Como as Security Rules bloqueiam
+  // a leitura anônima do Firestore, isso passa por uma Cloud Function callable
+  // que devolve só um booleano.
+  const verificarLiberacao = firebase.app().functions('southamerica-east1')
+    .httpsCallable('verificarLiberacao');
+  async function isLiberadoRemoto(email) {
+    try {
+      const r = await verificarLiberacao({ email: (email || '').toLowerCase().trim() });
+      return !!(r && r.data && r.data.liberado);
+    } catch (e) { return false; }
+  }
+
+  // Verifica o acesso de um usuário JÁ autenticado (aqui a leitura do Firestore é
+  // permitida: a regra libera o próprio e-mail). Retorna um status:
+  //   'ok'            → pode entrar
+  //   'not-purchased' → autenticado, mas sem compra liberada
+  //   'unverified'    → liberado, mas conta de senha ainda não confirmou o e-mail
+  //   'error'         → falha ao consultar (rede/permissão)
+  async function checkAccess(user) {
+    if (!ACCESS_CONTROL_ENABLED) return 'ok';
     const email = (user.email || '').toLowerCase();
-    if (ALLOWLIST.includes(email)) return true;
-    // Contas de e-mail/senha precisam ter o e-mail verificado (o Google já vem
-    // verificado). Evita alguém cadastrar o e-mail de compra de outra pessoa.
     const isPassword = (user.providerData || []).some(p => p.providerId === 'password');
-    if (isPassword && !user.emailVerified) return false;
+    const needsVerify = isPassword && !user.emailVerified;
+    if (ALLOWLIST.includes(email)) return needsVerify ? 'unverified' : 'ok';
+    let liberado;
     try {
       const doc = await firebase.firestore().collection('liberados').doc(email).get();
-      return doc.exists && doc.data().liberado === true;
+      liberado = doc.exists && doc.data().liberado === true;
     } catch (e) {
-      return false; // na dúvida, não libera
+      return 'error'; // na dúvida, não deixa passar
     }
+    if (!liberado) return 'not-purchased';
+    // Liberado, mas conta de e-mail/senha precisa confirmar o e-mail — evita
+    // alguém cadastrar o e-mail de compra de outra pessoa.
+    return needsVerify ? 'unverified' : 'ok';
   }
 
   const overlay = document.getElementById('auth-overlay');
@@ -36,25 +60,61 @@
   const errBox = document.getElementById('auth-err');
   const userChip = document.getElementById('auth-user');
 
+  // Elementos da tela de "acesso pendente" (o conteúdo muda conforme o status).
+  const accessIcon = document.getElementById('access-icon');
+  const accessTitle = document.getElementById('access-title');
+  const accessMsg = document.getElementById('access-msg');
+  const accessBuy = document.getElementById('btn-access-buy');
+  const accessReload = document.getElementById('btn-access-reload');
+  const accessFoot = document.getElementById('access-foot');
+
   const showErr = (msg) => { if (errBox) { errBox.textContent = msg; errBox.style.display = 'block'; } };
   const clearErr = () => { if (errBox) { errBox.textContent = ''; errBox.style.display = 'none'; } };
+
+  // Monta a tela de acesso pendente conforme o status devolvido por checkAccess.
+  function showAccessOverlay(status, user) {
+    overlay.classList.add('hidden');
+    if (userChip) userChip.style.display = 'none';
+    window.MB_USER = null;
+    if (!accessOverlay) return;
+    const email = user.email || '';
+    const show = (el, on) => { if (el) el.style.display = on ? '' : 'none'; };
+
+    if (status === 'unverified') {
+      if (accessIcon) accessIcon.className = 'ti ti-mail';
+      if (accessTitle) accessTitle.textContent = 'Confirme seu e-mail';
+      if (accessMsg) accessMsg.innerHTML = 'Enviamos um link de confirmação para <strong>' + email +
+        '</strong>. Abra o e-mail, confirme e volte aqui — depois é só recarregar.';
+      show(accessBuy, false);
+      show(accessReload, true);
+      if (accessFoot) accessFoot.textContent = 'Não recebeu? Confira o spam ou entre com outra conta.';
+    } else if (status === 'error') {
+      if (accessIcon) accessIcon.className = 'ti ti-wifi-off';
+      if (accessTitle) accessTitle.textContent = 'Não foi possível verificar seu acesso';
+      if (accessMsg) accessMsg.innerHTML = 'Tivemos um problema para checar sua liberação. ' +
+        'Verifique sua conexão e recarregue a página.';
+      show(accessBuy, false);
+      show(accessReload, true);
+      if (accessFoot) accessFoot.textContent = 'Se o problema continuar, fale com o suporte.';
+    } else { // 'not-purchased'
+      if (accessIcon) accessIcon.className = 'ti ti-lock';
+      if (accessTitle) accessTitle.textContent = 'Acesso pendente';
+      if (accessMsg) accessMsg.innerHTML = 'A conta <strong>' + email + '</strong> ainda não tem acesso liberado. ' +
+        'Se você <em>acabou de comprar</em>, a liberação cai em instantes — é só recarregar. ' +
+        'Ainda não comprou? Garanta seu acesso abaixo.';
+      if (accessBuy) accessBuy.href = PURCHASE_URL;
+      show(accessBuy, true);
+      show(accessReload, true);
+      if (accessFoot) accessFoot.textContent = 'Comprou com outro e-mail? Fale com o suporte.';
+    }
+    accessOverlay.classList.remove('hidden');
+  }
 
   // Reage à mudança de estado de login. É a fonte da verdade.
   auth.onAuthStateChanged(async (user) => {
     if (user) {
-      // Logado, mas tem acesso liberado? (no-op enquanto ACCESS_CONTROL_ENABLED=false)
-      const allowed = await isAllowed(user);
-      if (!allowed) {
-        overlay.classList.add('hidden');
-        if (accessOverlay) {
-          accessOverlay.classList.remove('hidden');
-          const em = accessOverlay.querySelector('.access-email');
-          if (em) em.textContent = user.email || '';
-        }
-        if (userChip) userChip.style.display = 'none';
-        window.MB_USER = null;
-        return;
-      }
+      const status = await checkAccess(user);
+      if (status !== 'ok') { showAccessOverlay(status, user); return; }
       overlay.classList.add('hidden');
       if (accessOverlay) accessOverlay.classList.add('hidden');
       if (userChip) {
@@ -85,7 +145,7 @@
       } else if (e && e.code === 'auth/popup-closed-by-user') {
         // usuário fechou — silencioso
       } else {
-        showErr('Erro ao entrar: ' + (e && e.message ? e.message : 'tente novamente.'));
+        showErr(mapAuthError(e));
       }
     } finally {
       btnGoogle.disabled = false;
@@ -95,7 +155,7 @@
 
   // Captura erro de um eventual retorno de redirect.
   auth.getRedirectResult().catch((e) => {
-    if (e && e.message) showErr('Erro ao entrar: ' + e.message);
+    if (e && (e.code || e.message)) showErr(mapAuthError(e));
   });
 
   if (btnGoogle) btnGoogle.addEventListener('click', loginGoogle);
@@ -137,6 +197,12 @@
       case 'auth/weak-password': return 'Senha muito fraca (mínimo 6 caracteres).';
       case 'auth/too-many-requests': return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
       case 'auth/network-request-failed': return 'Sem conexão. Verifique a internet.';
+      case 'auth/user-disabled': return 'Esta conta foi desativada. Fale com o suporte.';
+      case 'auth/popup-blocked':
+      case 'auth/operation-not-supported-in-this-environment': return 'Não foi possível abrir o login do Google. Tente novamente.';
+      // Domínio não liberado no Firebase Console (Authentication → Domínios autorizados).
+      // Não tem a ver com compra/acesso — é configuração do projeto.
+      case 'auth/unauthorized-domain': return 'Login indisponível neste endereço no momento. Se o problema continuar, fale com o suporte.';
       default: return 'Erro: ' + (err && err.message ? err.message : 'tente novamente.');
     }
   }
@@ -159,10 +225,21 @@
       } else {
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         try { await cred.user.sendEmailVerification(); } catch (_) {}
-        showMsg('Conta criada! Enviamos um e-mail de verificação para você.');
+        // Daqui o onAuthStateChanged assume e mostra a tela certa: 'Confirme seu
+        // e-mail' se o e-mail já está liberado, ou 'Acesso pendente' (com o botão
+        // de comprar) se ainda não comprou.
       }
     } catch (err) {
-      showErr(mapAuthError(err));
+      // Cenário 1: login falhou, mas o e-mail JÁ está liberado (comprou e ainda
+      // não criou conta). Em vez de "senha incorreta", orienta a cadastrar.
+      const loginMiss = ['auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password'];
+      if (authMode === 'login' && loginMiss.includes(err.code) && await isLiberadoRemoto(email)) {
+        setMode('signup');
+        showMsg('✅ Seu acesso já está liberado! Você ainda não tem conta com este e-mail. ' +
+          'Defina uma senha acima e clique em "Criar conta". (Se já tem conta, confira a senha.)');
+      } else {
+        showErr(mapAuthError(err));
+      }
     } finally {
       btnEmail.disabled = false;
     }
