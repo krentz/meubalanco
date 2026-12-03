@@ -101,7 +101,7 @@
   .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:200;align-items:flex-end;justify-content:center;padding:0;}
   .overlay.open{display:flex;}
   @media(min-width:480px){.overlay{align-items:center;padding:20px;}.modal{border-radius:var(--r-xl)!important;}}
-  .modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r-xl) var(--r-xl) 0 0;padding:24px 20px 32px;width:100%;max-width:420px;animation:slideUp .25s cubic-bezier(.4,0,.2,1);}
+  .modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r-xl) var(--r-xl) 0 0;padding:24px 20px 32px;width:100%;max-width:420px;animation:slideUp .25s cubic-bezier(.4,0,.2,1);max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
   @keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
   .modal-handle{width:36px;height:4px;background:var(--bg4);border-radius:99px;margin:0 auto 20px;}
   .modal-title{font-size:16px;font-weight:600;margin-bottom:20px;display:flex;align-items:center;gap:8px;}
@@ -238,6 +238,116 @@
     #print-area, #print-area * { visibility: visible; }
     #print-area { position: fixed; inset: 0; background: #fff; padding: 32px; font-family: Arial, sans-serif; }
   }
+
+  /* ── navegação por abas (adicionado na v2: Método, Diagnóstico, Importar) ── */
+  .view{display:none;}
+  .view.ativa{display:block;}
+  .navbar{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--bg2);
+    border-top:1px solid var(--border);display:flex;padding:6px 4px;
+    padding-bottom:calc(6px + env(safe-area-inset-bottom));}
+  .navbar button{flex:1;background:none;border:none;color:var(--text3);font-family:var(--font);
+    font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:7px 2px;cursor:pointer;border-radius:var(--r-md);transition:color .15s;}
+  .navbar button i{font-size:21px;}
+  .navbar button.ativa{color:var(--green);}
+  .navbar button:hover:not(.ativa){color:var(--text2);}
+  .navbar button.oculto{display:none;}
+  body.com-nav .main{padding-bottom:84px;}
+
+  /* conteúdo das telas novas */
+  .sec{margin-bottom:22px;}
+  .sec-titulo{font-size:16px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+  .sec-titulo i{color:var(--text2);font-size:18px;}
+  .caixa{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:15px;margin-bottom:12px;}
+  .caixa-rot{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);margin-bottom:9px;}
+  .txt{font-size:14px;line-height:1.62;color:var(--text);}
+  .txt p{margin-bottom:11px;}
+  .txt p:last-child{margin-bottom:0;}
+  .txt strong{color:#fff;}
+  .txt ul{margin:0 0 11px 19px;}
+  .txt li{margin-bottom:6px;}
+  .aviso-revisar{background:var(--amber-bg);border:1px solid var(--amber-border);
+    border-radius:var(--r-md);padding:9px 11px;font-size:11.5px;color:var(--amber);margin-bottom:13px;
+    display:flex;gap:7px;align-items:center;}
+
+  .prog-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:15px;margin-bottom:16px;}
+  .prog-topo{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;}
+  .prog-rot{font-size:12.5px;color:var(--text2);}
+  .prog-pct{font-size:15px;font-weight:600;color:var(--green);font-family:var(--mono);}
+  .prog-trilha{height:7px;background:var(--bg4);border-radius:4px;overflow:hidden;}
+  .prog-fill{height:100%;background:var(--green);border-radius:4px;transition:width .35s;}
+
+  .semanas{display:grid;gap:10px;}
+  .semana{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:14px;cursor:pointer;transition:all .15s;}
+  .semana:hover:not(.travada){border-color:var(--border2);}
+  .semana.travada{opacity:.5;cursor:not-allowed;}
+  .semana.concluida{border-color:var(--green-border);background:var(--green-bg);}
+  .semana-topo{display:flex;align-items:center;gap:11px;}
+  .semana-num{width:33px;height:33px;border-radius:50%;background:var(--bg4);display:flex;
+    align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;}
+  .semana.concluida .semana-num{background:var(--green);color:#fff;}
+  .semana-info{flex:1;min-width:0;}
+  .semana-nome{font-size:14.5px;font-weight:600;}
+  .semana-sub{font-size:12px;color:var(--text2);margin-top:2px;}
+  .semana-seta{color:var(--text3);font-size:17px;}
+
+  .tarefa{display:flex;gap:11px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);}
+  .tarefa:last-child{border-bottom:none;}
+  .tarefa-check{width:21px;height:21px;border-radius:6px;border:1.5px solid var(--border2);
+    flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    font-size:12px;color:transparent;transition:all .15s;margin-top:1px;}
+  .tarefa-check.feita{background:var(--green);border-color:var(--green);color:#fff;}
+  .tarefa-txt{flex:1;font-size:13.5px;line-height:1.5;}
+  .tarefa.feita .tarefa-txt{color:var(--text3);text-decoration:line-through;}
+
+  .res-linha{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    padding:9px 0;border-bottom:1px solid var(--border);}
+  .res-linha:last-child{border-bottom:none;}
+  .res-rot{font-size:13px;color:var(--text2);}
+  .res-val{font-size:14.5px;font-weight:600;font-family:var(--mono);white-space:nowrap;}
+
+  /* formulário do diagnóstico */
+  .campo{margin-bottom:14px;}
+  .campo label{display:block;font-size:12.5px;color:var(--text2);margin-bottom:5px;}
+  .campo input,.campo textarea,.campo select{width:100%;background:var(--bg3);
+    border:1px solid var(--border2);color:var(--text);border-radius:var(--r-md);
+    padding:11px;font-size:14px;font-family:inherit;}
+  .campo textarea{min-height:84px;resize:vertical;}
+  .campo-dica{font-size:11px;color:var(--text3);margin-top:4px;}
+  .divida-item{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-md);
+    padding:12px;margin-bottom:9px;}
+  .divida-grade{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .btn-x{background:none;border:none;color:var(--red);cursor:pointer;font-size:17px;padding:2px;}
+
+  .status-selo{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;
+    border-radius:20px;padding:4px 11px;border:1px solid;}
+  .st-aguardando{color:var(--amber);border-color:var(--amber-border);background:var(--amber-bg);}
+  .st-enviado{color:var(--blue);border-color:var(--blue-border);background:var(--blue-bg);}
+  .st-concluido{color:var(--green);border-color:var(--green-border);background:var(--green-bg);}
+
+  /* bloqueio de produto não comprado */
+  .venda{text-align:center;padding:34px 20px;}
+  .venda i{font-size:40px;color:var(--amber);margin-bottom:13px;display:block;}
+  .venda h3{font-size:18px;margin-bottom:9px;}
+  .venda p{font-size:14px;color:var(--text2);margin-bottom:17px;line-height:1.6;max-width:420px;
+    margin-left:auto;margin-right:auto;}
+
+  /* prévia da importação */
+  .imp-mes{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-md);
+    padding:11px 12px;margin-bottom:8px;}
+  .imp-mes-topo{display:flex;align-items:center;gap:9px;}
+  .imp-mes-nome{font-size:13.5px;font-weight:500;flex:1;}
+  .imp-mes-cont{font-size:11.5px;color:var(--text2);}
+  .imp-lista{margin-top:9px;max-height:150px;overflow-y:auto;font-size:12px;}
+  .imp-lanc{display:flex;justify-content:space-between;gap:9px;padding:4px 0;color:var(--text2);}
+  .imp-lanc span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  /* Usada pelos módulos novos para esconder passos e seções. Estava definida
+     só em css/tokens.css, que o index.html não carrega — sem ela, os passos do
+     modal de importação apareciam todos de uma vez. */
+  .oculto{display:none !important;}
 </style>
 </head>
 <body>
@@ -305,6 +415,9 @@
 </div>
 
 <div class="main">
+
+<!-- ── aba: Balanço (o app original, intacto) ── -->
+<div class="view ativa" id="view-balanco">
   <div class="summary">
     <div class="s-card">
       <div class="s-label"><i class="ti ti-arrow-down-circle" style="color:var(--green)"></i> Entradas</div>
@@ -338,6 +451,14 @@
     <div class="section-title"><i class="ti ti-list"></i> Lançamentos</div>
     <div class="lanc-list" id="lanc-list"></div>
   </div>
+</div><!-- /view-balanco -->
+
+<!-- ── aba: Método 30 dias ── -->
+<div class="view" id="view-metodo"></div>
+
+<!-- ── aba: Diagnóstico ── -->
+<div class="view" id="view-diagnostico"></div>
+
 </div>
 
 <!-- EXPORT MODAL -->
@@ -537,6 +658,84 @@
   </div>
 </div>
 
+
+<!-- ── MODAL: importar extrato / fatura ──────────────────────────────────── -->
+<div class="overlay" id="ov-imp">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="color:var(--blue)">
+      <i class="ti ti-file-import"></i> Importar extrato ou fatura
+    </div>
+
+    <!-- passo 1: escolher arquivo -->
+    <div id="imp-passo-arquivo">
+      <div style="font-size:12.5px;color:var(--text2);margin-bottom:14px;line-height:1.55;">
+        Mesma leitura do Raio-X: CSV ou OFX do Nubank, Inter, Itaú e outros bancos.
+        O arquivo é lido aqui no seu aparelho e não é enviado para nenhum servidor.
+      </div>
+      <div class="import-area" id="imp-area" onclick="document.getElementById('imp-arquivo').click()">
+        <i class="ti ti-file-upload" aria-hidden="true"></i>
+        <p>Toque para escolher o arquivo<br>
+          <span style="font-size:11px;color:var(--text3);">Nada é gravado até você confirmar</span></p>
+      </div>
+      <input type="file" id="imp-arquivo" accept=".csv,.ofx,.txt" style="display:none">
+      <div class="aviso-revisar oculto" id="imp-erro" style="background:var(--red-bg);border-color:var(--red-border);color:var(--red);">
+        <i class="ti ti-alert-triangle"></i><span id="imp-erro-txt"></span>
+      </div>
+    </div>
+
+    <!-- passo 2: mapeamento manual -->
+    <div id="imp-passo-mapa" class="oculto">
+      <div class="aviso-revisar"><i class="ti ti-help-circle"></i>
+        Não reconhecemos este banco. Indique as colunas abaixo.</div>
+      <div class="campo"><label for="imp-col-data">Coluna da data</label><select id="imp-col-data"></select></div>
+      <div class="campo"><label for="imp-col-desc">Coluna da descrição</label><select id="imp-col-desc"></select></div>
+      <div class="campo"><label for="imp-col-valor">Coluna do valor</label><select id="imp-col-valor"></select></div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);margin-bottom:14px;">
+        <input type="checkbox" id="imp-inverter"> É fatura de cartão (gastos vêm positivos)
+      </label>
+      <button class="btn-ok btn-ok-entrada" id="imp-btn-mapa" style="width:100%;">Continuar</button>
+    </div>
+
+    <!-- passo 3: prévia -->
+    <div id="imp-passo-previa" class="oculto">
+      <div id="imp-resumo" style="font-size:13px;color:var(--text);margin-bottom:13px;line-height:1.55;"></div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);margin-bottom:12px;">
+        <input type="checkbox" id="imp-parcelas" checked> Projetar as parcelas que ainda vão vencer
+      </label>
+      <div class="caixa-rot">Onde os lançamentos vão entrar</div>
+      <div id="imp-meses" style="max-height:290px;overflow-y:auto;"></div>
+      <div class="modal-btns" style="margin-top:16px;">
+        <button class="btn-cancel" id="imp-cancelar">Cancelar</button>
+        <button class="btn-ok btn-ok-entrada" id="imp-confirmar">Importar</button>
+      </div>
+    </div>
+
+    <div class="modal-btns" id="imp-btns-fechar" style="margin-top:18px;">
+      <button class="btn-cancel" id="imp-fechar">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── barra de abas ─────────────────────────────────────────────────────── -->
+<nav class="navbar" id="navbar" aria-label="Navegação principal">
+  <button id="nav-balanco" class="ativa" data-view="balanco">
+    <i class="ti ti-wallet" aria-hidden="true"></i> Balanço
+  </button>
+  <button id="nav-importar" data-acao="importar">
+    <i class="ti ti-file-import" aria-hidden="true"></i> Importar
+  </button>
+  <button id="nav-metodo" data-view="metodo">
+    <i class="ti ti-calendar-check" aria-hidden="true"></i> Método
+  </button>
+  <button id="nav-diagnostico" data-view="diagnostico">
+    <i class="ti ti-stethoscope" aria-hidden="true"></i> Diagnóstico
+  </button>
+  <button id="nav-raiox" data-acao="raiox">
+    <i class="ti ti-radar-2" aria-hidden="true"></i> Raio-X
+  </button>
+</nav>
+
 <!-- hidden print area -->
 <div id="print-area" style="display:none"></div>
 
@@ -557,8 +756,15 @@
 <script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/cloud.js"></script>
-<script src="js/app.js"></script>
+<!-- auth.js e cloud.js também são ES modules: a ordem no documento é a ordem
+     de execução (auth → cloud → app), e o cloud espera o evento mb:acessos. -->
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/cloud.js"></script>
+<!-- app.js é ES module: importa a lógica pura de js/lib/** (compartilhada com os testes). -->
+<script type="module" src="js/app.js"></script>
+<script type="module" src="js/navegacao.js"></script>
+<script type="module" src="js/importar-ui.js"></script>
+<script type="module" src="js/metodo-ui.js"></script>
+<script type="module" src="js/diagnostico-ui.js"></script>
 </body>
 </html>

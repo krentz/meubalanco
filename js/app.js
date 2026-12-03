@@ -1,3 +1,8 @@
+// Carregado como ES module (index.html usa type="module"). A lógica pura vive em
+// js/lib/** e é compartilhada com os testes unitários — sem código duplicado.
+import { migrateData, migrateRec, parseChaveMes } from './lib/migracao.js';
+import { escaparHtml } from './lib/html.js';
+
 const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const now=new Date();let y=now.getFullYear(),m=now.getMonth(),editIdx=null,editRecId=null;
 
@@ -25,33 +30,6 @@ const saveRec = d=>lsSet('mb_recorrentes',JSON.stringify(d));
 const fmt     = n=>{ const num=parseFloat(n)||0; return 'R$ '+Math.abs(num).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); };
 const fmtNum  = n=>{ const num=parseFloat(n)||0; return Math.abs(num).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); };
 const uid     = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-
-// ── migrate old field names (t/d/v/c/rid) → new names ────────────────────────
-function migrateData(arr){
-  return arr.map(item=>{
-    if(item.tipo!==undefined)return item; // already migrated
-    return {
-      tipo:       item.t||item.tipo||'e',
-      descricao:  item.d||'',
-      valor:      parseFloat(item.v)||0,
-      categoria:  item.c||'',
-      ...(item.rid?{recorrente_id:item.rid}:{})
-    };
-  });
-}
-function migrateRec(arr){
-  return arr.map(item=>{
-    if(item.tipo!==undefined)return item;
-    return {
-      id:          item.id,
-      tipo:        item.t||item.tipo||'e',
-      descricao:   item.d||'',
-      valor:       parseFloat(item.v)||0,
-      categoria:   item.c||'',
-      ...(item.inicio_ano!==undefined?{inicio_ano:item.inicio_ano,inicio_mes:item.inicio_mes}:{})
-    };
-  });
-}
 
 // ── inject recorrentes into month if not yet present ─────────────────────────
 function loadRaw(){
@@ -86,6 +64,23 @@ function injectRecorrentes(){
     saveRec(loadRec().filter(r=>!recsToRemove.includes(r.id)));
   }
   if(changed)save(data);
+}
+
+// ── varredura de meses ────────────────────────────────────────────────────────
+// Percorre SÓ as chaves de mês (mb_YYYY_M). Antes isso era feito com
+// k.split('_') + parseInt, que aceitava qualquer chave mb_* e reescrevia o valor
+// como se fosse um array de lançamentos. parseChaveMes() devolve null para
+// mb_recorrentes, mb_metodo, mb_cat_regras etc., então essas chaves ficam intactas.
+function forEachMes(fn){
+  Object.keys(localStorage).forEach(k=>{
+    const mes=parseChaveMes(k);
+    if(!mes)return;
+    try{
+      const arr=JSON.parse(localStorage.getItem(k)||'[]');
+      if(!Array.isArray(arr))return;
+      fn(k,arr,mes.ano,mes.mes);
+    }catch(e){}
+  });
 }
 
 // ── recorrente state ─────────────────────────────────────────────────────────
@@ -156,6 +151,12 @@ function updateRecSub(which){
 }
 
 // ── render ────────────────────────────────────────────────────────────────────
+// ATENÇÃO: descrição e categoria passam por escaparHtml() antes de entrar no
+// innerHTML. Desde a importação de extrato, esse texto pode vir de um arquivo
+// CSV/OFX — conteúdo não confiável. Uma fatura forjada com
+// `<img src=x onerror=...>` na descrição executaria script na origem do app,
+// com acesso ao Firestore da vítima, e voltaria a executar em todo aparelho
+// dela porque o lançamento fica gravado. Não remova o escape.
 function render(){
   injectRecorrentes();
   document.getElementById('period-label').textContent=MONTHS[m]+' '+y;
@@ -213,8 +214,8 @@ function render(){
     return `<div class="lanc-item">
       <div class="lanc-dot ${isE?'dot-entrada':'dot-saida'}"><i class="ti ti-${isE?'arrow-down':'arrow-up'}" aria-hidden="true"></i></div>
       <div class="lanc-info">
-        <div class="lanc-desc">${desc}</div>
-        <div class="lanc-cat" style="display:flex;align-items:center;gap:5px;">${d.categoria} ${recBadge}</div>
+        <div class="lanc-desc">${escaparHtml(desc)}</div>
+        <div class="lanc-cat" style="display:flex;align-items:center;gap:5px;">${escaparHtml(d.categoria)} ${recBadge}</div>
       </div>
       <div class="lanc-valor ${isE?'v-entrada':'v-saida'}">${isE?'+':'-'} ${fmt(d.valor)}</div>
       <div class="item-actions">
@@ -234,28 +235,18 @@ function del(i){
     // 1. remove template so it stops injecting
     saveRec(loadRec().filter(r=>r.id!==rid));
     // 2. remove from current month and future months only
-    Object.keys(localStorage).filter(k=>k.startsWith('mb_')&&k!=='mb_recorrentes').forEach(k=>{
-      try{
-        const parts=k.split('_'); // mb_YYYY_M
-        const ky=parseInt(parts[1]),km=parseInt(parts[2]);
-        const isFutureOrNow=(ky>y)||(ky===y&&km>=m);
-        if(!isFutureOrNow)return; // keep past months intact
-        const arr=JSON.parse(localStorage.getItem(k)||'[]');
-        const filtered=arr.filter(d=>d.recorrente_id!==rid);
-        if(filtered.length!==arr.length)lsSet(k,JSON.stringify(filtered));
-      }catch(e){}
+    forEachMes((k,arr,ky,km)=>{
+      const isFutureOrNow=(ky>y)||(ky===y&&km>=m);
+      if(!isFutureOrNow)return; // keep past months intact
+      const filtered=arr.filter(d=>d.recorrente_id!==rid);
+      if(filtered.length!==arr.length)lsSet(k,JSON.stringify(filtered));
     });
     // 3. detach recorrente_id from past months (keep item, remove badge)
-    Object.keys(localStorage).filter(k=>k.startsWith('mb_')&&k!=='mb_recorrentes').forEach(k=>{
-      try{
-        const parts=k.split('_');
-        const ky=parseInt(parts[1]),km=parseInt(parts[2]);
-        const isPast=(ky<y)||(ky===y&&km<m);
-        if(!isPast)return;
-        const arr=JSON.parse(localStorage.getItem(k)||'[]');
-        const updated=arr.map(d=>d.recorrente_id===rid?{tipo:d.tipo,descricao:d.descricao,valor:d.valor,categoria:d.categoria}:d);
-        if(JSON.stringify(arr)!==JSON.stringify(updated))lsSet(k,JSON.stringify(updated));
-      }catch(e){}
+    forEachMes((k,arr,ky,km)=>{
+      const isPast=(ky<y)||(ky===y&&km<m);
+      if(!isPast)return;
+      const updated=arr.map(d=>d.recorrente_id===rid?{tipo:d.tipo,descricao:d.descricao,valor:d.valor,categoria:d.categoria}:d);
+      if(JSON.stringify(arr)!==JSON.stringify(updated))lsSet(k,JSON.stringify(updated));
     });
   } else {
     data.splice(i,1);
@@ -324,17 +315,14 @@ document.getElementById('save-ent').onclick=()=>{
       if(ri>=0)recs[ri]=template;else recs.push(template);
       saveRec(recs);
       // propagate value + rec config to all months holding this rid
-      Object.keys(localStorage).filter(k=>k.startsWith('mb_')&&k!=='mb_recorrentes').forEach(k=>{
-        try{
-          const arr=JSON.parse(localStorage.getItem(k)||'[]');
-          const updated=arr.map(d=>{
-            if(d.recorrente_id!==rid)return d;
-            const nd={...d,descricao:desc,valor:val,categoria:cat,rec_tipo:rTipo,inicio_ano:inicioA,inicio_mes:inicioM};
-            if(rTipo==='meses')nd.rec_meses=rMeses;else delete nd.rec_meses;
-            return nd;
-          });
-          lsSet(k,JSON.stringify(updated));
-        }catch(e){}
+      forEachMes((k,arr)=>{
+        const updated=arr.map(d=>{
+          if(d.recorrente_id!==rid)return d;
+          const nd={...d,descricao:desc,valor:val,categoria:cat,rec_tipo:rTipo,inicio_ano:inicioA,inicio_mes:inicioM};
+          if(rTipo==='meses')nd.rec_meses=rMeses;else delete nd.rec_meses;
+          return nd;
+        });
+        if(JSON.stringify(arr)!==JSON.stringify(updated))lsSet(k,JSON.stringify(updated));
       });
     }
   } else {
@@ -379,17 +367,14 @@ document.getElementById('save-sai').onclick=()=>{
       const template={id:rid,tipo:'s',descricao:desc,valor:val,categoria:cat,inicio_ano:inicioA,inicio_mes:inicioM,rec_tipo:rTipo,...(rTipo==='meses'?{rec_meses:rMeses}:{})};
       if(ri>=0)recs[ri]=template;else recs.push(template);
       saveRec(recs);
-      Object.keys(localStorage).filter(k=>k.startsWith('mb_')&&k!=='mb_recorrentes').forEach(k=>{
-        try{
-          const arr=JSON.parse(localStorage.getItem(k)||'[]');
-          const updated=arr.map(d=>{
-            if(d.recorrente_id!==rid)return d;
-            const nd={...d,descricao:desc,valor:val,categoria:cat,rec_tipo:rTipo,inicio_ano:inicioA,inicio_mes:inicioM};
-            if(rTipo==='meses')nd.rec_meses=rMeses;else delete nd.rec_meses;
-            return nd;
-          });
-          lsSet(k,JSON.stringify(updated));
-        }catch(e){}
+      forEachMes((k,arr)=>{
+        const updated=arr.map(d=>{
+          if(d.recorrente_id!==rid)return d;
+          const nd={...d,descricao:desc,valor:val,categoria:cat,rec_tipo:rTipo,inicio_ano:inicioA,inicio_mes:inicioM};
+          if(rTipo==='meses')nd.rec_meses=rMeses;else delete nd.rec_meses;
+          return nd;
+        });
+        if(JSON.stringify(arr)!==JSON.stringify(updated))lsSet(k,JSON.stringify(updated));
       });
     }
   } else {
@@ -575,7 +560,7 @@ document.getElementById('exp-pdf').onclick=()=>{
     <table><thead><tr><th>Tipo</th><th>Descrição</th><th class="amt">Valor</th></tr></thead><tbody>
     ${data.map(d=>{
       const isE=d.tipo==='e';
-      return `<tr><td>${isE?'Entrada':'Saída'}</td><td>${d.descricao||d.categoria||''}</td><td class="amt ${isE?'green':'red'}">${isE?'+':'-'} R$ ${fmtNum(d.valor)}</td></tr>`;
+      return `<tr><td>${isE?'Entrada':'Saída'}</td><td>${escaparHtml(d.descricao||d.categoria||'')}</td><td class="amt ${isE?'green':'red'}">${isE?'+':'-'} R$ ${fmtNum(d.valor)}</td></tr>`;
     }).join('')}
     </tbody></table>
     <div class="footer">Gerado por Meu Balanço • ${new Date().toLocaleDateString('pt-BR')}</div>
@@ -617,5 +602,15 @@ document.getElementById('btn-inst-ok').onclick=async()=>{if(!deferredPrompt)retu
 document.getElementById('btn-inst-x').onclick=()=>document.getElementById('install-banner').classList.remove('show');
 window.addEventListener('appinstalled',()=>document.getElementById('install-banner').classList.remove('show'));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('service-worker.js');
+
+// ── ponte para os handlers inline do index.html ───────────────────────────────
+// Como este arquivo agora é um ES module, nada vai pro escopo global sozinho.
+// Estes são exatamente os nomes chamados por onclick/oninput no HTML, pelos
+// botões gerados em render() e pelo cloud.js (window.render no fim do sync).
+Object.assign(window, {
+  render, del, openEdit,
+  selectChip, onTypeChip, checkReady,
+  toggleRec, selectRecOpt, stepMeses,
+});
 
 render();

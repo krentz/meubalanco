@@ -1,18 +1,169 @@
 rules_version = '2';
+
+// ╔══════════════════════════════════════════════════════════════════════════════
+// ║  CONTROLE DE ACESSO — AVALIADO NO SERVIDOR
+// ║
+// ║  Resolve o item 1 do SEGURANCA.md. Antes, as regras só exigiam "estar
+// ║  logado": remover a tela de login no DevTools dava acesso de gravação.
+// ║  Agora cada recurso exige o acesso correspondente, conferido aqui — no
+// ║  servidor do Firestore, onde o navegador do cliente não alcança.
+// ║
+// ║  Fonte da verdade: entitlements/{email}, gravado SÓ pela Cloud Function do
+// ║  webhook da Hotmart (Admin SDK, que ignora estas regras).
+// ╚══════════════════════════════════════════════════════════════════════════════
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Cada usuário só lê e escreve os próprios dados.
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    // ── Funções auxiliares ───────────────────────────────────────────────────
+
+    function logado() {
+      return request.auth != null;
     }
 
-    // Liberação de acesso: o usuário só lê o próprio status (pelo e-mail);
-    // a escrita é exclusiva da Cloud Function (Admin SDK ignora estas regras).
-    match /liberados/{email} {
-      allow read: if request.auth != null && request.auth.token.email == email;
+    function meuEmail() {
+      return logado() && request.auth.token.email != null
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    // E-mail confirmado. Fecha o furo de alguém cadastrar o e-mail de compra de
+    // outra pessoa e herdar o acesso dela. Login Google já vem verificado.
+    function emailVerificado() {
+      return logado() && request.auth.token.email_verified == true;
+    }
+
+    // Dono/admin. Precisa ficar em sincronia com ADMINS em js/config.js.
+    function admin() {
+      return emailVerificado() && meuEmail() in ['krentz.rafael@gmail.com'];
+    }
+
+    function docAcessos() {
+      return get(/databases/$(database)/documents/entitlements/$(meuEmail())).data;
+    }
+
+    function temDocAcessos() {
+      return meuEmail() != '' &&
+        exists(/databases/$(database)/documents/entitlements/$(meuEmail()));
+    }
+
+    // Tem o acesso `nome`? Admin tem tudo. Exige e-mail verificado sempre.
+    function tem(nome) {
+      return admin() ||
+        (emailVerificado() && temDocAcessos() && docAcessos()[nome] == true);
+    }
+
+    function souEu(userId) {
+      return logado() && request.auth.uid == userId;
+    }
+
+    // ── Dados financeiros que a própria pessoa digitou ───────────────────────
+    // LER: basta ser o dono. Se ela pedir reembolso, continua conseguindo abrir
+    // e exportar o que ela mesma escreveu — tirar isso seria hostil e geraria
+    // suporte, sem proteger nada nosso.
+    // GRAVAR: dono E com o app liberado. É isto que torna inútil burlar a tela
+    // de login pelo DevTools: a nuvem recusa a escrita.
+    match /users/{userId}/data/{chave} {
+      allow read:  if souEu(userId);
+      allow write: if souEu(userId) && tem('app_basico');
+    }
+
+    // ── Progresso do Método 30 dias (conteúdo pago) ──────────────────────────
+    // Aqui o acesso de LEITURA também é o produto: sem comprar, não lê.
+    match /users/{userId}/metodo/{doc} {
+      allow read, write: if souEu(userId) && tem('metodo');
+    }
+
+    // ── Relatórios de Raio-X que a pessoa optou por salvar ───────────────────
+    // A análise roda no navegador e o arquivo nunca sai do aparelho. Só o que
+    // ela escolher guardar passa por aqui, e exige o acesso raio_x.
+    match /users/{userId}/raiox/{doc} {
+      allow read, write: if souEu(userId) && tem('raio_x');
+    }
+
+    // ── Diagnóstico com especialista ─────────────────────────────────────────
+    // A pessoa cria e edita o próprio questionário; o admin lê todos (é ele
+    // que atende). Ninguém pode apagar: é registro de um serviço prestado.
+    match /users/{userId}/diagnosticos/{doc} {
+      allow read:   if (souEu(userId) && tem('diagnostico')) || admin();
+      allow create: if souEu(userId) && tem('diagnostico');
+      allow update: if (souEu(userId) && tem('diagnostico')) || admin();
+      allow delete: if false;
+    }
+
+    // Consulta por grupo de coleção, para a área administrativa listar todos os
+    // diagnósticos comprados. Exclusiva do admin.
+    match /{caminho=**}/diagnosticos/{doc} {
+      allow read: if admin();
+    }
+
+    // ── Preferências e regras de categorização do próprio usuário ───────────
+    // Ler: basta ser o dono (mesma lógica dos lançamentos).
+    // Gravar: exige o app liberado. Antes bastava estar logado, e isso abria
+    // duas portas — a categorização automática é funcionalidade paga, e era a
+    // única superfície de escrita do banco que não exigia compra, então
+    // qualquer conta recém-criada (sem nem confirmar o e-mail) podia gravar em
+    // laço e gerar custo.
+    //
+    // Sobre tamanho, sendo exato: as Rules NÃO medem bytes de documento.
+    // `request.resource.data.size()` conta CAMPOS, não bytes — então o teto de
+    // bytes real continua sendo o 1 MiB por documento do próprio Firestore.
+    // A contenção de abuso aqui é exigir `app_basico`: abusar passou a custar
+    // uma compra, com e-mail verificado e rastreável. O limite de campos
+    // abaixo só evita documento absurdo por engano de código.
+    match /users/{userId}/config/{doc} {
+      allow read:  if souEu(userId);
+      allow write: if souEu(userId) && tem('app_basico')
+                   && request.resource.data.size() <= 20;
+    }
+
+    // Não existe curinga permissivo sob users/: subcoleção que não esteja
+    // listada acima é negada por ausência de `allow`. As regras do Firestore se
+    // somam (basta UMA permitir), então um `allow: if false` aqui não fecharia
+    // nada — o que fecha é não haver regra. Registrado para quem vier depois
+    // não achar que faltou algo.
+
+    // ── Acessos (entitlements) ──────────────────────────────────────────────
+    // A pessoa lê só o PRÓPRIO documento, para a interface saber o que mostrar.
+    // Escrita é exclusiva da Cloud Function — ninguém se auto-libera.
+    //
+    // Exige e-mail VERIFICADO para ler: como o cadastro por e-mail/senha é
+    // aberto, sem isso qualquer pessoa criava conta com o e-mail de outra, não
+    // confirmava nada, e lia o documento dela — o que ela comprou, os ids de
+    // transação da Hotmart e o histórico inteiro. Não dava acesso ao conteúdo
+    // pago (tem() já exigia verificação), mas vazava dado de compra de terceiro.
+    match /entitlements/{email} {
+      allow read:  if (emailVerificado() && meuEmail() == email) || admin();
       allow write: if false;
     }
 
+    // ── Coleções internas do webhook ────────────────────────────────────────
+    // Idempotência, índice transação → (e-mail, produto) e pendências que
+    // precisam de olho humano. Só o Admin SDK mexe; nem o admin lê pelo
+    // cliente, porque `webhook_transacoes` mapearia transação para e-mail de
+    // qualquer comprador.
+    match /webhook_eventos/{id} {
+      allow read, write: if false;
+    }
+    match /webhook_transacoes/{id} {
+      allow read, write: if false;
+    }
+    match /webhook_pendencias/{id} {
+      allow read, write: if false;
+    }
+
+    // ── Coleção legada `liberados` ──────────────────────────────────────────
+    // Substituída por `entitlements`. Mantida somente para leitura do próprio
+    // registro enquanto o backfill não rodar (scripts/backfill-entitlements.js).
+    // Pode ser apagada depois da migração.
+    match /liberados/{email} {
+      allow read:  if emailVerificado() && meuEmail() == email;
+      allow write: if false;
+    }
+
+    // Fecha o resto explicitamente.
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
 }

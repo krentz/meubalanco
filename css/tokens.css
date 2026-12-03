@@ -1,0 +1,72 @@
+/* ── Tokens e base visuais das páginas novas ───────────────────────────────────
+   O index.html tem o próprio <style> inline (o app original) e não foi tocado,
+   para não arriscar a regressão. As páginas novas (/raio-x e /admin) usam este
+   arquivo. Os tokens abaixo são os mesmos do app, mantidos em sincronia à mão —
+   são ~15 variáveis, e separar isso não vale um passo de build. */
+
+:root {
+  --bg:#0d0d0d; --bg2:#161616; --bg3:#1e1e1e; --bg4:#252525;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
+  --text:#f0f0f0; --text2:#888; --text3:#555;
+  --green:#1D9E75; --green-bg:rgba(29,158,117,0.12); --green-border:rgba(29,158,117,0.3);
+  --red:#D85A30; --red-bg:rgba(216,90,48,0.12); --red-border:rgba(216,90,48,0.3);
+  --blue:#378ADD; --blue-bg:rgba(55,138,221,0.12); --blue-border:rgba(55,138,221,0.3);
+  --amber:#F4A261; --amber-bg:rgba(244,162,97,0.12); --amber-border:rgba(244,162,97,0.3);
+  --font:'DM Sans',sans-serif; --mono:'DM Mono',monospace;
+  --r-md:10px; --r-lg:16px; --r-xl:22px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;line-height:1.5;}
+a{color:var(--blue);}
+button{font-family:inherit;}
+
+/* Layout mobile-first */
+.wrap{max-width:720px;margin:0 auto;padding:18px 14px 64px;}
+@media(min-width:520px){.wrap{padding:28px 20px 80px;}}
+
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;}
+.marca{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;}
+.marca i{color:var(--green);font-size:20px;}
+.link-voltar{font-size:13px;color:var(--text2);text-decoration:none;}
+.link-voltar:hover{color:var(--text);}
+
+h1{font-size:25px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin-bottom:10px;}
+@media(min-width:520px){h1{font-size:31px;}}
+h2{font-size:17px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+h2 i{color:var(--text2);font-size:18px;}
+h3{font-size:14px;font-weight:600;margin-bottom:6px;}
+.lede{font-size:15px;color:var(--text2);margin-bottom:22px;}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;margin-bottom:14px;}
+.card-titulo{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);margin-bottom:10px;}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border2);
+  background:var(--bg3);color:var(--text);border-radius:var(--r-md);padding:12px 18px;font-size:14px;
+  font-weight:500;cursor:pointer;text-decoration:none;transition:all .15s;}
+.btn:hover:not(:disabled){background:var(--bg4);border-color:var(--text3);}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-primario{background:var(--green);border-color:var(--green);color:#fff;}
+.btn-primario:hover:not(:disabled){background:#17805f;border-color:#17805f;}
+.btn-azul{background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue);}
+.btn-azul:hover:not(:disabled){background:rgba(55,138,221,.22);border-color:var(--blue);}
+.btn-bloco{width:100%;}
+
+.valor{font-family:var(--mono);font-variant-numeric:tabular-nums;}
+.verde{color:var(--green);} .vermelho{color:var(--red);} .ambar{color:var(--amber);}
+.apagado{color:var(--text2);} .mini{font-size:12px;}
+
+.selo-privacidade{display:flex;gap:11px;align-items:flex-start;background:var(--green-bg);
+  border:1px solid var(--green-border);border-radius:var(--r-md);padding:13px 14px;margin-bottom:18px;
+  font-size:13px;line-height:1.45;}
+.selo-privacidade i{color:var(--green);font-size:19px;flex-shrink:0;margin-top:1px;}
+
+.aviso{display:flex;gap:10px;align-items:flex-start;background:var(--amber-bg);
+  border:1px solid var(--amber-border);border-radius:var(--r-md);padding:12px 13px;
+  font-size:13px;line-height:1.45;margin-bottom:14px;}
+.aviso i{color:var(--amber);font-size:17px;flex-shrink:0;margin-top:1px;}
+.erro{background:var(--red-bg);border-color:var(--red-border);}
+.erro i{color:var(--red);}
+
+.oculto{display:none !important;}

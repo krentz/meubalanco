@@ -1,0 +1,56 @@
+# Roda a suíte inteira a cada push e pull request.
+# Mesmo comando que você roda localmente: npm test.
+name: Testes
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  testes:
+    name: Unitários, emulador e ponta a ponta
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      # O Firestore Emulator roda em Java.
+      - name: Java 21 (necessário para o Firebase Emulator Suite)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar o navegador do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes unitários
+        run: npm run test:unit
+
+      - name: Firestore Rules e webhook (emulador)
+        run: npm run test:emu
+
+      - name: Ponta a ponta (celular e desktop)
+        run: npm run test:e2e
+
+      - name: Guardar o relatório quando algo falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

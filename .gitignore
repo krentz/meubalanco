@@ -2,3 +2,14 @@
 index.html.bak
 node_modules/
 .firebase/
+
+# testes e artefatos de desenvolvimento
+playwright-report/
+test-results/
+coverage/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# exportações reais de banco para calibrar os leitores — NUNCA versionar
+fixtures-privadas/

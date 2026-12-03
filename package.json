@@ -1,0 +1,26 @@
+{
+  "name": "meubalanco",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PWA de planejamento financeiro pessoal — app, Raio-X da Fatura, Método 30 dias e Diagnóstico.",
+  "scripts": {
+    "test": "npm run test:unit && npm run test:emu && npm run test:e2e",
+    "test:unit": "vitest run --config vitest.config.js",
+    "test:unit:watch": "vitest --config vitest.config.js",
+    "test:emu": "firebase emulators:exec --only firestore --project demo-meubalanco \"vitest run --config vitest.emu.config.js\"",
+    "test:e2e": "firebase emulators:exec --only auth,firestore,hosting --project demo-meubalanco \"playwright test\"",
+    "test:e2e:ui": "firebase emulators:exec --only auth,firestore,hosting --project demo-meubalanco \"playwright test --ui\"",
+    "serve": "firebase emulators:start --only auth,firestore,hosting --project demo-meubalanco",
+    "setup": "npm install && playwright install chromium"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "@playwright/test": "^1.49.1",
+    "firebase": "^11.10.0",
+    "firebase-admin": "^12.6.0",
+    "firebase-tools": "^13.29.1",
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.8"
+  }
+}

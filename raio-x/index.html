@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raio-X da Fatura — descubra quanto a sua fatura esconde</title>
+<meta name="description" content="Envie sua fatura ou extrato e descubra em 2 minutos quanto você gasta com assinaturas, parcelas e juros. O arquivo não sai do seu aparelho.">
+<meta name="theme-color" content="#1D9E75">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<style>
+  /* ── área de envio ── */
+  .solta{border:2px dashed var(--border2);border-radius:var(--r-lg);padding:30px 18px;text-align:center;
+    cursor:pointer;transition:all .18s;background:var(--bg2);}
+  .solta:hover,.solta.sobre{border-color:var(--green);background:var(--green-bg);}
+  .solta i{font-size:38px;color:var(--text3);display:block;margin-bottom:10px;}
+  .solta.sobre i{color:var(--green);}
+  .solta-titulo{font-size:15px;font-weight:500;margin-bottom:5px;}
+  .solta-sub{font-size:12.5px;color:var(--text2);line-height:1.5;}
+
+  .bancos{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:14px;}
+  .chip-banco{font-size:11.5px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);
+    border-radius:20px;padding:4px 11px;}
+
+  /* ── números ── */
+  .numeros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  @media(min-width:520px){.numeros{grid-template-columns:repeat(3,1fr);}}
+  .num{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-md);padding:13px 14px;}
+  .num-rot{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text2);margin-bottom:5px;
+    display:flex;align-items:center;gap:5px;}
+  .num-val{font-size:19px;font-weight:600;font-family:var(--mono);font-variant-numeric:tabular-nums;}
+  .num-sub{font-size:11.5px;color:var(--text3);margin-top:3px;}
+
+  .destaque{background:linear-gradient(145deg,var(--green-bg),rgba(29,158,117,.04));
+    border:1px solid var(--green-border);border-radius:var(--r-lg);padding:20px 18px;text-align:center;margin-bottom:16px;}
+  .destaque-rot{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--green);margin-bottom:7px;}
+  .destaque-val{font-size:33px;font-weight:600;font-family:var(--mono);line-height:1.1;}
+  @media(min-width:520px){.destaque-val{font-size:40px;}}
+  .destaque-sub{font-size:13px;color:var(--text2);margin-top:7px;}
+
+  /* ── listas do relatório ── */
+  .linha{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border);}
+  .linha:last-child{border-bottom:none;}
+  .linha-info{flex:1;min-width:0;}
+  .linha-nome{font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .linha-meta{font-size:11.5px;color:var(--text3);margin-top:2px;}
+  .linha-val{font-size:14px;font-weight:600;font-family:var(--mono);text-align:right;white-space:nowrap;}
+  .linha-val small{display:block;font-size:10.5px;color:var(--text3);font-weight:400;}
+
+  .selo{font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-radius:5px;padding:2px 6px;
+    border:1px solid;display:inline-block;margin-left:6px;vertical-align:1px;}
+  .selo-alta{color:var(--green);border-color:var(--green-border);background:var(--green-bg);}
+  .selo-media{color:var(--amber);border-color:var(--amber-border);background:var(--amber-bg);}
+
+  .barra-cat{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden;margin-top:5px;}
+  .barra-cat span{display:block;height:100%;background:var(--green);border-radius:3px;}
+
+  /* ── bloqueio da prévia ── */
+  .trancado{position:relative;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;
+    background:var(--bg2);margin-bottom:14px;}
+  .trancado-conteudo{padding:16px;filter:blur(5px);opacity:.4;pointer-events:none;user-select:none;}
+  .trancado-capa{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:9px;text-align:center;padding:18px;background:rgba(13,13,13,.72);}
+  .trancado-capa i{font-size:27px;color:var(--amber);}
+  .trancado-capa .t{font-size:14.5px;font-weight:600;}
+  .trancado-capa .s{font-size:12.5px;color:var(--text2);max-width:330px;}
+
+  /* ── mapeamento manual ── */
+  table.amostra{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:9px;}
+  table.amostra th,table.amostra td{border:1px solid var(--border);padding:5px 7px;text-align:left;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;}
+  table.amostra th{background:var(--bg3);color:var(--text2);font-weight:500;}
+  .rolagem{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .mapa-campos{display:grid;gap:11px;margin-top:13px;}
+  @media(min-width:520px){.mapa-campos{grid-template-columns:repeat(3,1fr);}}
+  .mapa-campo label{display:block;font-size:11.5px;color:var(--text2);margin-bottom:4px;}
+  select{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);
+    border-radius:var(--r-md);padding:10px;font-size:13.5px;font-family:inherit;}
+
+  /* ── card de compartilhamento ── */
+  #card-canvas{width:100%;max-width:340px;height:auto;border-radius:var(--r-lg);
+    border:1px solid var(--border);display:block;margin:0 auto 12px;}
+  .acoes{display:flex;flex-wrap:wrap;gap:9px;}
+  .acoes .btn{flex:1;min-width:150px;}
+
+  .rodape{margin-top:36px;padding-top:18px;border-top:1px solid var(--border);
+    font-size:12px;color:var(--text3);text-align:center;line-height:1.7;}
+  .carregando{text-align:center;padding:34px 18px;color:var(--text2);font-size:14px;}
+  .carregando i{font-size:26px;display:block;margin-bottom:10px;animation:gira 1s linear infinite;}
+  @keyframes gira{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="topo">
+    <div class="marca"><i class="ti ti-wallet"></i> Meu Balanço</div>
+    <a class="link-voltar" href="/">Ir para o app <i class="ti ti-arrow-right"></i></a>
+  </div>
+
+  <!-- ── 1. chamada e envio ───────────────────────────────────────────────── -->
+  <section id="etapa-envio">
+    <h1>Descubra em 2 minutos quanto a sua fatura esconde</h1>
+    <p class="lede">
+      Assinaturas que você esqueceu, parcelas que ainda vão pesar e juros que
+      ninguém te mostra. Envie sua fatura ou extrato e veja o tamanho do vazamento.
+    </p>
+
+    <div class="selo-privacidade">
+      <i class="ti ti-lock-check" aria-hidden="true"></i>
+      <div>
+        <strong>Seu arquivo não sai do seu aparelho.</strong> A leitura e a análise
+        acontecem aqui dentro do seu navegador. Nada é enviado para servidor nenhum,
+        nada é gravado e nós nunca vemos seus lançamentos. Você pode conferir:
+        desligue a internet depois de abrir esta página e o Raio-X continua funcionando.
+      </div>
+    </div>
+
+    <div class="solta" id="area-solta" role="button" tabindex="0"
+         aria-label="Selecionar arquivo de fatura ou extrato">
+      <i class="ti ti-file-upload" aria-hidden="true"></i>
+      <div class="solta-titulo">Toque para escolher o arquivo</div>
+      <div class="solta-sub">
+        Fatura do cartão ou extrato da conta, em <strong>CSV</strong> ou <strong>OFX</strong>.<br>
+        Quanto mais meses você enviar, melhor fica a análise.
+      </div>
+      <div class="bancos" id="chips-bancos"></div>
+    </div>
+    <input type="file" id="arquivo" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" class="oculto">
+
+    <div class="aviso oculto" id="box-erro">
+      <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+      <div id="txt-erro"></div>
+    </div>
+  </section>
+
+  <!-- ── 2. mapeamento manual (banco não reconhecido) ─────────────────────── -->
+  <section id="etapa-mapa" class="oculto">
+    <h2><i class="ti ti-columns-3"></i> Qual coluna é o quê?</h2>
+    <div class="aviso">
+      <i class="ti ti-help-circle" aria-hidden="true"></i>
+      <div>Não reconhecemos o formato deste banco automaticamente. Indique as três
+        colunas abaixo e seguimos normalmente — leva 10 segundos.</div>
+    </div>
+    <div class="card">
+      <div class="card-titulo">Primeiras linhas do seu arquivo</div>
+      <div class="rolagem"><table class="amostra" id="tabela-amostra"></table></div>
+      <div class="mapa-campos">
+        <div class="mapa-campo"><label for="col-data">Data</label><select id="col-data"></select></div>
+        <div class="mapa-campo"><label for="col-desc">Descrição</label><select id="col-desc"></select></div>
+        <div class="mapa-campo"><label for="col-valor">Valor</label><select id="col-valor"></select></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:13px;font-size:13px;color:var(--text2);">
+        <input type="checkbox" id="inverter-sinal">
+        É uma fatura de cartão (os gastos aparecem como valor positivo)
+      </label>
+      <button class="btn btn-primario btn-bloco" id="btn-mapa" style="margin-top:14px;">
+        <i class="ti ti-player-play"></i> Analisar
+      </button>
+    </div>
+  </section>
+
+  <!-- ── 3. processando ───────────────────────────────────────────────────── -->
+  <section id="etapa-processando" class="oculto">
+    <div class="carregando">
+      <i class="ti ti-loader-2" aria-hidden="true"></i>
+      Lendo seu arquivo aqui no seu aparelho...
+    </div>
+  </section>
+
+  <!-- ── 4. resultado ─────────────────────────────────────────────────────── -->
+  <section id="etapa-resultado" class="oculto">
+    <h1 id="res-titulo">Seu Raio-X está pronto</h1>
+    <p class="lede" id="res-sub"></p>
+
+    <div class="destaque">
+      <div class="destaque-rot">Dá para cortar, por ano</div>
+      <div class="destaque-val verde" id="res-anual">R$ 0,00</div>
+      <div class="destaque-sub" id="res-mensal"></div>
+    </div>
+
+    <div class="numeros" id="res-numeros"></div>
+
+    <div class="aviso oculto" id="box-aviso-meses">
+      <i class="ti ti-info-circle" aria-hidden="true"></i>
+      <div id="txt-aviso-meses"></div>
+    </div>
+
+    <!-- conteúdo completo (destravado) -->
+    <div id="res-completo" class="oculto"></div>
+
+    <!-- bloqueio da prévia -->
+    <div id="res-tranca" class="oculto"></div>
+
+    <!-- card de compartilhamento -->
+    <section style="margin-top:26px;">
+      <h2><i class="ti ti-share-2"></i> Compartilhar o resultado</h2>
+      <p class="mini apagado" style="margin-bottom:12px;">
+        O card mostra só os valores somados. Sem nome de estabelecimento, sem datas,
+        sem o nome do seu banco — nada que identifique você ou onde você compra.
+      </p>
+      <canvas id="card-canvas" width="680" height="880" aria-label="Card com o resumo do seu Raio-X"></canvas>
+      <div class="acoes">
+        <button class="btn btn-azul" id="btn-compartilhar"><i class="ti ti-share"></i> Compartilhar</button>
+        <button class="btn" id="btn-baixar-card"><i class="ti ti-download"></i> Baixar imagem</button>
+      </div>
+    </section>
+
+    <div class="acoes" style="margin-top:22px;">
+      <button class="btn" id="btn-outro"><i class="ti ti-refresh"></i> Analisar outro arquivo</button>
+      <button class="btn btn-azul oculto" id="btn-importar"><i class="ti ti-download"></i> Importar para o Meu Balanço</button>
+    </div>
+  </section>
+
+  <div class="rodape">
+    Meu Balanço — Raio-X da Fatura<br>
+    Processamento 100% local. Conteúdo educativo sobre orçamento, dívidas e reserva.
+    Não é recomendação de investimento.
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore-compat.js"></script>
+<script src="/firebase-config.js"></script>
+<script type="module" src="/js/raiox-ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+date,title,amount
+2026-03-02,"<img src=x onerror=""window.__xss=1"">",55.90
+2026-03-03,"<script>window.__xss2=1</script>",21.90
+2026-03-04,"<svg/onload=window.__xss3=1>",18.50
+2026-03-05,"Loja ""><b>negrito</b>",42.00
+2026-03-06,Casas Bahia & Cia,99.90

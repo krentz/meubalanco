@@ -1,0 +1,508 @@
+// ── Interface do Raio-X da Fatura (/raio-x) ──────────────────────────────────
+// Página PÚBLICA: funciona sem login. A leitura do arquivo e toda a análise
+// acontecem aqui no navegador — nada de upload, nada de gravação.
+//
+// Sobre o bloqueio da prévia, sendo honesto: o relatório é calculado no
+// navegador a partir do arquivo DA PRÓPRIA PESSOA, então o bloqueio é de
+// interface. Não há nada nosso para vazar, e nenhum dado dela sobe. O que é
+// protegido de verdade no servidor é o que fica GRAVADO (Firestore Rules).
+
+import { gerarRaioX, fmtBR } from './lib/raiox.js';
+import { BANCOS_SUPORTADOS } from './lib/bancos.js';
+import { PRODUTOS, ACESSOS } from './config.js';
+import { normalizar as normalizarAcessos, vazio as acessosVazios } from './lib/entitlements.js';
+import { pageView, verConteudo, iniciarCheckout } from './pixel.js';
+import { escaparHtml as escapar } from './lib/html.js';
+
+const el = (id) => document.getElementById(id);
+const mostrar = (id, on = true) => el(id).classList.toggle('oculto', !on);
+const dinheiro = (n) => 'R$ ' + fmtBR(n);
+
+let relatorio = null;
+let textoArquivo = null;
+let nomeArquivo = null;
+let acessos = acessosVazios();
+
+// ── Chips de bancos suportados ───────────────────────────────────────────────
+el('chips-bancos').innerHTML = [...BANCOS_SUPORTADOS, 'outros bancos']
+  .map(b => `<span class="chip-banco">${b}</span>`).join('');
+
+// ── Acessos (opcional: a página funciona sem login) ──────────────────────────
+(async function carregarAcessos() {
+  try {
+    const user = await new Promise((resolve) => {
+      const unsub = firebase.auth().onAuthStateChanged(u => { unsub(); resolve(u); });
+    });
+    if (!user || !user.email) return;
+    const doc = await firebase.firestore().collection('entitlements').doc(user.email.toLowerCase()).get();
+    if (doc.exists) acessos = normalizarAcessos(doc.data());
+    document.body.setAttribute('data-acessos', Object.keys(acessos).filter(a => acessos[a]).join(' ') || 'nenhum');
+    if (relatorio) renderizar(); // já tinha relatório na tela: destrava
+  } catch (e) { /* sem login, segue na prévia */ }
+})();
+
+pageView();
+
+// ── Leitura do arquivo ───────────────────────────────────────────────────────
+const area = el('area-solta');
+const input = el('arquivo');
+
+area.addEventListener('click', () => input.click());
+area.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+});
+['dragenter', 'dragover'].forEach(ev => area.addEventListener(ev, (e) => {
+  e.preventDefault(); area.classList.add('sobre');
+}));
+['dragleave', 'drop'].forEach(ev => area.addEventListener(ev, (e) => {
+  e.preventDefault(); area.classList.remove('sobre');
+}));
+area.addEventListener('drop', (e) => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) lerArquivo(f);
+});
+input.addEventListener('change', function () {
+  const f = this.files && this.files[0];
+  if (f) lerArquivo(f);
+  this.value = '';
+});
+
+function erro(msg) {
+  el('txt-erro').textContent = msg;
+  mostrar('box-erro', true);
+}
+
+function lerArquivo(file) {
+  mostrar('box-erro', false);
+  if (file.size > 12 * 1024 * 1024) {
+    erro('Esse arquivo tem mais de 12 MB. Faturas e extratos costumam ter poucos KB — confira se escolheu o arquivo certo.');
+    return;
+  }
+  nomeArquivo = file.name;
+  const leitor = new FileReader();
+  leitor.onerror = () => erro('Não foi possível ler o arquivo. Tente escolher de novo.');
+  leitor.onload = (e) => {
+    textoArquivo = String(e.target.result || '');
+    analisar();
+  };
+  // latin1 é o encoding mais comum em exportação de banco brasileiro; se o
+  // conteúdo for UTF-8 válido, relemos com UTF-8 para não estragar acentos.
+  leitor.readAsText(file, 'UTF-8');
+}
+
+function analisar(opcoes = {}) {
+  mostrar('etapa-envio', false);
+  mostrar('etapa-mapa', false);
+  mostrar('etapa-processando', true);
+
+  // setTimeout só para o navegador pintar o "processando" antes do trabalho.
+  setTimeout(() => {
+    let r;
+    try {
+      r = gerarRaioX(textoArquivo, opcoes);
+    } catch (e) {
+      mostrar('etapa-processando', false);
+      mostrar('etapa-envio', true);
+      erro('Tivemos um problema para interpretar este arquivo. Se ele veio de um banco fora da lista, tente exportar em CSV ou OFX.');
+      return;
+    }
+
+    mostrar('etapa-processando', false);
+
+    if (!r.ok && r.precisaMapeamento) {
+      montarMapeamento(r.leitura);
+      mostrar('etapa-mapa', true);
+      return;
+    }
+    if (!r.ok) {
+      mostrar('etapa-envio', true);
+      erro(r.mensagem || 'Não encontramos lançamentos neste arquivo.');
+      return;
+    }
+
+    relatorio = r;
+    renderizar();
+    mostrar('etapa-resultado', true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Evento de Pixel: só dispara se o ID estiver configurado no js/config.js.
+    //
+    // NÃO mande `value` aqui. O valor da economia é DERIVADO DA FATURA DA
+    // PESSOA — enviá-lo diria à Meta "esta pessoa tem R$ X/ano de gordura na
+    // fatura", correlacionado ao IP e aos cookies dela. Isso contradiz
+    // diretamente a promessa da página ("nada é enviado para servidor nenhum")
+    // e passaria a valer sozinho no instante em que alguém preenchesse PIXEL.id.
+    // O evento funciona como conversão sem nenhum parâmetro financeiro.
+    verConteudo({ content_name: 'raio-x-previa' });
+  }, 40);
+}
+
+// ── Mapeamento manual ────────────────────────────────────────────────────────
+function montarMapeamento(leitura) {
+  const cab = leitura.cabecalho || [];
+  const amostra = leitura.amostra || [];
+
+  el('tabela-amostra').innerHTML =
+    '<thead><tr>' + cab.map((c, i) => `<th>${escapar(c || 'coluna ' + (i + 1))}</th>`).join('') + '</tr></thead>' +
+    '<tbody>' + amostra.slice(0, 5).map(l =>
+      '<tr>' + cab.map((_, i) => `<td>${escapar(l[i] ?? '')}</td>`).join('') + '</tr>').join('') + '</tbody>';
+
+  const opcoes = (selecionado) => cab.map((c, i) =>
+    `<option value="${i}" ${String(c) === String(selecionado) ? 'selected' : ''}>${escapar(c || 'coluna ' + (i + 1))}</option>`
+  ).join('');
+
+  const sug = leitura.sugestao || {};
+  el('col-data').innerHTML = opcoes(sug.data);
+  el('col-desc').innerHTML = opcoes(sug.descricao);
+  el('col-valor').innerHTML = opcoes(sug.valor);
+}
+
+el('btn-mapa').addEventListener('click', () => {
+  analisar({
+    mapa: {
+      data: Number(el('col-data').value),
+      descricao: Number(el('col-desc').value),
+      valor: Number(el('col-valor').value),
+    },
+    inverterSinal: el('inverter-sinal').checked,
+  });
+});
+
+// ── Renderização do resultado ────────────────────────────────────────────────
+function renderizar() {
+  const r = relatorio;
+  const p = r.previa;
+  const temAcesso = acessos[ACESSOS.RAIO_X] === true;
+
+  el('res-titulo').textContent = r.economia.temAchado
+    ? 'Encontramos dinheiro vazando'
+    : 'Sua fatura está enxuta';
+
+  el('res-sub').textContent =
+    `${p.transacoes} lançamentos` +
+    (p.banco ? ` do ${p.banco}` : '') +
+    (p.periodo ? `, em ${p.periodo}.` : '.');
+
+  el('res-anual').textContent = dinheiro(r.economia.anual);
+  el('res-mensal').textContent = r.economia.temAchado
+    ? `${dinheiro(r.economia.mensal)} por mês. Estimativa conservadora — o teto é ${dinheiro(r.economia.potencialMaximoMensal)}/mês.`
+    : 'Não achamos assinaturas esquecidas nem juros no período.';
+
+  el('res-numeros').innerHTML = [
+    bloco('ti-repeat', 'Assinaturas', dinheiro(p.assinaturas.totalMensal) + '/mês',
+      `${p.assinaturas.quantidade} ${p.assinaturas.quantidade === 1 ? 'cobrança' : 'cobranças'} · ${dinheiro(p.assinaturas.totalAnual)}/ano`),
+    bloco('ti-credit-card', 'Parcelas a vencer', dinheiro(p.parcelas.faltaPagarTotal),
+      `${p.parcelas.quantidade} ${p.parcelas.quantidade === 1 ? 'compra' : 'compras'} · ${dinheiro(p.parcelas.totalMensal)}/mês`),
+    bloco('ti-percentage', 'Juros e tarifas', dinheiro(p.encargos.total),
+      p.encargos.quantidade ? `${p.encargos.quantidade} ${p.encargos.quantidade === 1 ? 'cobrança' : 'cobranças'} · ${dinheiro(p.encargos.projecaoAnual)}/ano se repetir` : 'nada no período'),
+  ].join('');
+
+  if (r.assinaturas.aviso) {
+    el('txt-aviso-meses').textContent = r.assinaturas.aviso;
+    mostrar('box-aviso-meses', true);
+  } else {
+    mostrar('box-aviso-meses', false);
+  }
+
+  if (temAcesso) {
+    el('res-completo').innerHTML = montarRelatorioCompleto(r);
+    mostrar('res-completo', true);
+    mostrar('res-tranca', false);
+  } else {
+    el('res-tranca').innerHTML = montarTranca(r);
+    mostrar('res-tranca', true);
+    mostrar('res-completo', false);
+    const btn = el('btn-comprar-raiox');
+    if (btn) btn.addEventListener('click', () => {
+      iniciarCheckout({ content_name: 'raio-x', value: PRODUTOS.raio_x.preco, currency: 'BRL' });
+      const url = PRODUTOS.raio_x.checkoutUrl;
+      if (url) window.open(url, '_blank', 'noopener');
+    });
+  }
+
+  // Importar para o app: só quem tem o app liberado.
+  mostrar('btn-importar', acessos[ACESSOS.APP_BASICO] === true);
+
+  desenharCard(r.card);
+}
+
+const bloco = (icone, rot, val, sub) => `
+  <div class="num">
+    <div class="num-rot"><i class="ti ${icone}"></i> ${rot}</div>
+    <div class="num-val">${val}</div>
+    <div class="num-sub">${sub}</div>
+  </div>`;
+
+function montarRelatorioCompleto(r) {
+  const partes = [];
+
+  if (r.assinaturas.itens.length) {
+    partes.push(secao('ti-repeat', 'Assinaturas e cobranças recorrentes',
+      r.assinaturas.itens.map(i => `
+        <div class="linha">
+          <div class="linha-info">
+            <div class="linha-nome">${escapar(i.estabelecimento)}
+              <span class="selo selo-${i.confianca}">${i.confianca === 'alta' ? 'confirmada' : 'provável'}</span>
+            </div>
+            <div class="linha-meta">${escapar(i.motivo)}</div>
+          </div>
+          <div class="linha-val vermelho">${dinheiro(i.valorMensal)}<small>${dinheiro(i.valorAnual)}/ano</small></div>
+        </div>`).join(''),
+      `Total: <strong class="vermelho">${dinheiro(r.assinaturas.totalMensal)}/mês</strong> — ${dinheiro(r.assinaturas.totalAnual)} por ano.`));
+  }
+
+  if (r.parcelas.itens.length) {
+    partes.push(secao('ti-credit-card', 'Compras parceladas',
+      r.parcelas.itens.map(i => `
+        <div class="linha">
+          <div class="linha-info">
+            <div class="linha-nome">${escapar(i.descricao)}</div>
+            <div class="linha-meta">parcela ${i.parcelaAtual} de ${i.totalParcelas} · faltam ${i.parcelasRestantes} ${i.parcelasRestantes === 1 ? 'parcela' : 'parcelas'}</div>
+          </div>
+          <div class="linha-val">${dinheiro(i.faltaPagar)}<small>${dinheiro(i.valorParcela)}/mês</small></div>
+        </div>`).join(''),
+      `Ainda vão sair do seu bolso <strong>${dinheiro(r.parcelas.faltaPagarTotal)}</strong>` +
+      (r.parcelas.maiorPrazoMeses ? `, a última parcela em ${r.parcelas.maiorPrazoMeses} ${r.parcelas.maiorPrazoMeses === 1 ? 'mês' : 'meses'}.` : '.')));
+  }
+
+  if (r.encargos.grupos.length) {
+    partes.push(secao('ti-percentage', 'Juros, IOF, encargos e tarifas',
+      r.encargos.grupos.map(g => `
+        <div class="linha">
+          <div class="linha-info">
+            <div class="linha-nome">${escapar(g.rotulo)}</div>
+            <div class="linha-meta">${escapar(g.explicacao)}</div>
+          </div>
+          <div class="linha-val vermelho">${dinheiro(g.total)}<small>${g.quantidade}×</small></div>
+        </div>`).join(''),
+      `<strong class="vermelho">${dinheiro(r.encargos.total)}</strong> em dinheiro que não comprou nada. ` +
+      `Repetindo todo mês, são ${dinheiro(r.encargos.projecaoAnual)} por ano.`));
+  }
+
+  if (r.categorias.length) {
+    const maior = r.categorias[0].total || 1;
+    partes.push(secao('ti-chart-donut', 'Para onde o dinheiro foi',
+      r.categorias.map(c => `
+        <div class="linha">
+          <div class="linha-info">
+            <div class="linha-nome">${escapar(c.categoria)}</div>
+            <div class="barra-cat"><span style="width:${Math.round(c.total / maior * 100)}%"></span></div>
+          </div>
+          <div class="linha-val">${dinheiro(c.total)}<small>${c.quantidade}×</small></div>
+        </div>`).join('')));
+  }
+
+  if (r.estabelecimentos.length) {
+    partes.push(secao('ti-building-store', 'Onde você mais gastou',
+      r.estabelecimentos.map(e => `
+        <div class="linha">
+          <div class="linha-info">
+            <div class="linha-nome">${escapar(e.estabelecimento)}</div>
+            <div class="linha-meta">${e.quantidade} ${e.quantidade === 1 ? 'compra' : 'compras'}</div>
+          </div>
+          <div class="linha-val">${dinheiro(e.total)}</div>
+        </div>`).join('')));
+  }
+
+  partes.push(secao('ti-scissors', 'De onde sai o corte',
+    r.economia.componentes.map(c => `
+      <div class="linha">
+        <div class="linha-info">
+          <div class="linha-nome">${escapar(c.rotulo)}</div>
+          <div class="linha-meta">${escapar(c.nota)}</div>
+        </div>
+        <div class="linha-val verde">${dinheiro(c.valorConsiderado)}<small>de ${dinheiro(c.valorEncontrado)}</small></div>
+      </div>`).join(''),
+    `Somando, <strong class="verde">${dinheiro(r.economia.mensal)}/mês</strong> — ${dinheiro(r.economia.anual)} por ano.`));
+
+  return partes.join('');
+}
+
+const secao = (icone, titulo, corpo, pe) => `
+  <section style="margin-top:22px;">
+    <h2><i class="ti ${icone}"></i> ${titulo}</h2>
+    <div class="card">${corpo}${pe ? `<div class="mini apagado" style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border);">${pe}</div>` : ''}</div>
+  </section>`;
+
+function montarTranca(r) {
+  const p = PRODUTOS.raio_x;
+  const temLink = !!p.checkoutUrl;
+  return `
+  <div class="trancado">
+    <div class="trancado-conteudo" aria-hidden="true">
+      <div class="linha"><div class="linha-info"><div class="linha-nome">Assinatura exemplo</div>
+        <div class="linha-meta">cobrado em 3 meses com valor parecido</div></div>
+        <div class="linha-val">R$ 00,00</div></div>
+      <div class="linha"><div class="linha-info"><div class="linha-nome">Compra parcelada exemplo</div>
+        <div class="linha-meta">parcela 3 de 10</div></div><div class="linha-val">R$ 000,00</div></div>
+      <div class="linha"><div class="linha-info"><div class="linha-nome">Juros</div>
+        <div class="linha-meta">cobrado quando a fatura não é paga inteira</div></div>
+        <div class="linha-val">R$ 00,00</div></div>
+    </div>
+    <div class="trancado-capa">
+      <i class="ti ti-lock" aria-hidden="true"></i>
+      <div class="t">O relatório completo tem ${r.previa.itensNoRelatorioCompleto} itens detalhados</div>
+      <div class="s">Você acabou de ver os totais. O relatório completo mostra
+        <strong>quais</strong> assinaturas, <strong>quais</strong> parcelas e
+        <strong>quanto</strong> de cada encargo — com nome e valor de cada um.</div>
+      ${temLink
+        ? `<button class="btn btn-primario" id="btn-comprar-raiox" style="margin-top:4px;">
+             <i class="ti ti-lock-open"></i> Destravar por ${p.precoLabel}</button>`
+        : `<div class="mini apagado" style="margin-top:4px;">
+             Link de compra ainda não configurado.<br>Preencha <code>checkoutUrl</code> em <code>js/config.js</code>.</div>`}
+      <div class="mini apagado">Já comprou? <a href="/">Entre na sua conta</a> e volte aqui.</div>
+    </div>
+  </div>`;
+}
+
+// ── Card de compartilhamento (canvas → PNG) ──────────────────────────────────
+// Desenhado à mão no canvas de propósito: garante que SÓ o que está no objeto
+// `card` entra na imagem. Nenhum dado sensível tem como escapar para cá.
+function desenharCard(card) {
+  const cv = el('card-canvas');
+  const ctx = cv.getContext('2d');
+  const L = cv.width, A = cv.height;
+
+  const grad = ctx.createLinearGradient(0, 0, L, A);
+  grad.addColorStop(0, '#0f1f1a');
+  grad.addColorStop(1, '#0d0d0d');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, L, A);
+
+  ctx.strokeStyle = 'rgba(29,158,117,0.35)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, L - 3, A - 3);
+
+  const centro = L / 2;
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = '#1D9E75';
+  ctx.font = '600 30px "DM Sans", sans-serif';
+  ctx.fillText('Meu Balanço', centro, 86);
+
+  ctx.fillStyle = '#f0f0f0';
+  ctx.font = '600 46px "DM Sans", sans-serif';
+  ctx.fillText(card.titulo, centro, 156);
+
+  ctx.fillStyle = '#888';
+  ctx.font = '400 24px "DM Sans", sans-serif';
+  ctx.fillText(card.rodape, centro, 198);
+
+  // Destaque
+  ctx.fillStyle = 'rgba(29,158,117,0.1)';
+  arredondado(ctx, 50, 250, L - 100, 190, 22);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(29,158,117,0.45)';
+  ctx.lineWidth = 2;
+  arredondado(ctx, 50, 250, L - 100, 190, 22);
+  ctx.stroke();
+
+  ctx.fillStyle = '#1D9E75';
+  ctx.font = '500 21px "DM Sans", sans-serif';
+  ctx.fillText('ENCONTREI POR ANO', centro, 303);
+  ctx.fillStyle = '#f0f0f0';
+  ctx.font = '600 72px "DM Mono", monospace';
+  ctx.fillText('R$ ' + fmtBR(card.destaqueValor), centro, 386);
+
+  // Linhas
+  let y = 510;
+  ctx.textAlign = 'left';
+  for (const linha of card.linhas) {
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    arredondado(ctx, 50, y - 38, L - 100, 62, 14);
+    ctx.fill();
+
+    ctx.fillStyle = '#aaa';
+    ctx.font = '400 25px "DM Sans", sans-serif';
+    ctx.fillText(linha.rotulo, 76, y);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#D85A30';
+    ctx.font = '500 27px "DM Mono", monospace';
+    ctx.fillText('R$ ' + fmtBR(linha.valor) + linha.sufixo, L - 76, y);
+    ctx.textAlign = 'left';
+    y += 82;
+  }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#555';
+  ctx.font = '400 22px "DM Sans", sans-serif';
+  ctx.fillText('Faça o seu em', centro, A - 92);
+  ctx.fillStyle = '#1D9E75';
+  ctx.font = '500 25px "DM Sans", sans-serif';
+  ctx.fillText(card.marca, centro, A - 58);
+}
+
+function arredondado(ctx, x, y, l, a, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + l, y, x + l, y + a, r);
+  ctx.arcTo(x + l, y + a, x, y + a, r);
+  ctx.arcTo(x, y + a, x, y, r);
+  ctx.arcTo(x, y, x + l, y, r);
+  ctx.closePath();
+}
+
+function cardParaBlob() {
+  return new Promise(res => el('card-canvas').toBlob(res, 'image/png'));
+}
+
+el('btn-baixar-card').addEventListener('click', async () => {
+  const blob = await cardParaBlob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'meu-raio-x.png';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
+});
+
+el('btn-compartilhar').addEventListener('click', async () => {
+  const blob = await cardParaBlob();
+  const file = new File([blob], 'meu-raio-x.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Meu Raio-X da Fatura' });
+      return;
+    } catch (e) { /* cancelou: cai no download */ }
+  }
+  el('btn-baixar-card').click();
+});
+
+// ── Outras ações ─────────────────────────────────────────────────────────────
+el('btn-outro').addEventListener('click', () => {
+  relatorio = null; textoArquivo = null;
+  // Se a pessoa clicou em importar e voltou atrás, o pacote pendente não pode
+  // ficar para trás na aba com os lançamentos dela em texto claro.
+  try { sessionStorage.removeItem('mbImportarPendente'); } catch (e) {}
+  mostrar('etapa-resultado', false);
+  mostrar('etapa-envio', true);
+  window.scrollTo({ top: 0 });
+});
+
+// Importar para o Meu Balanço: passa as transações pelo sessionStorage e o app
+// abre a tela de prévia de importação. Não vai pela URL (dado sensível em query
+// string acaba em histórico e em log de servidor).
+el('btn-importar').addEventListener('click', () => {
+  if (!relatorio) return;
+  try {
+    sessionStorage.setItem('mbImportarPendente', JSON.stringify({
+      origem: 'raio-x',
+      nomeArquivo,
+      banco: relatorio.resumo.banco,
+      transacoes: relatorio.transacoes,
+      em: Date.now(),
+    }));
+    location.href = '/?importar=1';
+  } catch (e) {
+    alert('Não conseguimos preparar a importação neste navegador. Tente pelo próprio app, em Importar extrato.');
+  }
+});
+
+
+// Exposto SÓ em modo emulador, para os testes E2E. Em produção isso ficaria
+// pendurado no window com o relatório inteiro, o que não é furo de privacidade
+// (é o dado da própria pessoa) mas entrega de bandeja a quem conseguisse rodar
+// script na página — justo o que a política de CSP tenta impedir.
+if (window.MB_EMU) {
+  window.MB_RAIOX = { get relatorio() { return relatorio; }, get acessos() { return acessos; } };
+}

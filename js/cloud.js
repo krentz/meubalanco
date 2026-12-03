@@ -1,10 +1,16 @@
-// ── Sincronização com Firestore (Etapa 2) ─────────────────────────────────────
+// ── Sincronização com Firestore ───────────────────────────────────────────────
 // Modelo: nuvem é a fonte da verdade, localStorage é o cache síncrono (offline-first).
-//   - lsSet(): grava local SEMPRE e espelha na nuvem quando logado.
+//   - lsSet(): grava local SEMPRE e espelha na nuvem quando logado e liberado.
 //   - reconcile(): no login, resolve nuvem x local por last-write-wins (timestamp).
 // Dados no Firestore: users/{uid}/data/{chave_mb}  →  { json, updatedAt }
 // O Firestore tem persistência offline própria: escritas feitas offline são
 // enfileiradas e sincronizadas sozinhas ao reconectar.
+//
+// ESCOPO: este módulo cuida SÓ das chaves `mb_*`, que são os dados financeiros
+// mensais (acesso app_basico). Conteúdo pago — progresso do Método, diagnósticos
+// — NÃO passa por aqui: vive em users/{uid}/metodo e users/{uid}/diagnosticos,
+// cada um atrás da sua própria regra. Se fosse sincronizado como `mb_*`, cairia
+// em users/{uid}/data e bastaria app_basico para lê-lo.
 
 (function () {
   const db = firebase.firestore();
@@ -81,8 +87,15 @@
     if (typeof window.render === 'function') window.render(); // reflete dados sincronizados
   }
 
+  // Só sincroniza DEPOIS que o auth.js confirmou o acesso, e só se a pessoa
+  // tiver app_basico: sem isso as Rules recusariam cada escrita, enchendo o
+  // console de erro sem motivo.
+  window.addEventListener('mb:acessos', (e) => {
+    const d = e.detail || {};
+    if (d.acessos && d.acessos.app_basico === true && d.user) reconcile(d.user.uid);
+  });
+
   firebase.auth().onAuthStateChanged(user => {
-    if (user) reconcile(user.uid);
-    else currentUid = null;
+    if (!user) currentUid = null;
   });
 })();

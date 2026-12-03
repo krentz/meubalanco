@@ -9,6 +9,13 @@
           "meubalanco"
         ]
       }
+    },
+    "demo-meubalanco": {
+      "hosting": {
+        "app": [
+          "demo-meubalanco"
+        ]
+      }
     }
   },
   "etags": {}
