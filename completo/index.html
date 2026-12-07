@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-pixel="on">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Balanço Completo: Raio-X da Fatura + app de controle financeiro</title>
+<meta name="description" content="Envie sua fatura ou extrato e veja em 2 minutos as assinaturas esquecidas, as parcelas e os juros. Depois, controle o mês no app. R$ 47, pagamento único.">
+<meta name="theme-color" content="#0d0d0d">
+<meta property="og:title" content="Meu Balanço Completo">
+<meta property="og:description" content="Ache os vazamentos da sua fatura e controle o mês. Seu arquivo não sai do seu aparelho.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<style>
+  body{line-height:1.55;}
+  .wrap{max-width:760px;}
+  section{margin-top:56px;}
+  h2{font-size:22px;line-height:1.25;letter-spacing:-.01em;display:block;margin-bottom:14px;}
+  @media(min-width:520px){h2{font-size:25px;}}
+  p{color:var(--text2);}
+  p strong{color:var(--text);font-weight:500;}
+
+  /* ── topo ── */
+  .topo a.entrar{font-size:13px;color:var(--text2);text-decoration:none;border:1px solid var(--border2);
+    border-radius:20px;padding:6px 13px;}
+  .topo a.entrar:hover{color:var(--text);border-color:var(--text3);}
+
+  /* ── hero ── */
+  .hero h1{font-size:31px;line-height:1.12;font-weight:700;letter-spacing:-.025em;max-width:16ch;margin-bottom:14px;}
+  @media(min-width:520px){.hero h1{font-size:43px;}}
+  .hero .lede{font-size:16px;max-width:56ch;margin-bottom:22px;}
+  .acoes{display:grid;gap:10px;}
+  @media(min-width:520px){.acoes{display:flex;flex-wrap:wrap;align-items:center;}}
+  .btn-grande{padding:15px 22px;font-size:15.5px;font-weight:600;border-radius:12px;}
+  .nota-preco{font-size:12.5px;color:var(--text2);margin-top:10px;}
+
+  /* ── a fatura sendo lida (o momento da página) ── */
+  .fatura{margin-top:30px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-xl);
+    padding:18px 16px 16px;position:relative;overflow:hidden;}
+  .fatura-topo{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;
+    font-size:12.5px;color:var(--text2);}
+  .fatura-topo b{color:var(--text);font-weight:500;font-size:14px;}
+  .lanc{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 4px;border-top:1px solid var(--border);
+    transition:background .35s ease;}
+  .lanc-nome{font-family:var(--mono);font-size:13px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .lanc-val{font-family:var(--mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums;}
+  .lanc-tag{grid-column:1 / -1;font-size:12px;height:0;opacity:0;overflow:hidden;transition:opacity .35s ease,height .35s ease;}
+  .lanc.achado .lanc-tag{opacity:1;height:18px;}
+  .lanc.achado[data-tipo="assinatura"]{background:linear-gradient(90deg,var(--amber-bg),transparent 70%);}
+  .lanc.achado[data-tipo="assinatura"] .lanc-tag{color:var(--amber);}
+  .lanc.achado[data-tipo="parcela"]{background:linear-gradient(90deg,var(--blue-bg),transparent 70%);}
+  .lanc.achado[data-tipo="parcela"] .lanc-tag{color:var(--blue);}
+  .lanc.achado[data-tipo="encargo"]{background:linear-gradient(90deg,var(--red-bg),transparent 70%);}
+  .lanc.achado[data-tipo="encargo"] .lanc-tag{color:var(--red);}
+  .scan{position:absolute;left:0;right:0;top:0;height:46px;pointer-events:none;opacity:0;
+    background:linear-gradient(180deg,transparent,rgba(29,158,117,.20) 60%,rgba(29,158,117,.9) 98%,transparent);}
+  .fatura.lendo .scan{animation:scan 2.4s cubic-bezier(.45,.05,.4,1) forwards;}
+  @keyframes scan{0%{opacity:1;transform:translateY(0);}92%{opacity:1;}100%{opacity:0;transform:translateY(var(--scan-fim,420px));}}
+  .resultado{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-top:12px;
+    background:var(--green-bg);border:1px solid var(--green-border);border-radius:var(--r-md);padding:13px 14px;
+    opacity:.25;transition:opacity .5s ease;}
+  .fatura.pronta .resultado{opacity:1;}
+  .resultado-rot{font-size:12.5px;color:var(--green);}
+  .resultado-val{font-family:var(--mono);font-size:24px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .exemplo{font-size:11.5px;color:var(--text3);margin-top:8px;}
+
+  /* ── duas partes do produto ── */
+  .duas{display:grid;gap:12px;}
+  @media(min-width:640px){.duas{grid-template-columns:1fr 1fr;}}
+  .parte{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 16px;}
+  .parte h3{font-size:16px;display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+  .parte h3 i{font-size:20px;}
+  .parte .sub{font-size:13px;color:var(--text2);margin-bottom:12px;}
+  .parte ul{list-style:none;display:grid;gap:9px;}
+  .parte li{display:flex;gap:9px;font-size:14px;line-height:1.45;}
+  .parte li i{color:var(--green);font-size:17px;flex-shrink:0;margin-top:1px;}
+  .parte.raiox h3 i{color:var(--amber);}
+  .parte.app h3 i{color:var(--green);}
+
+  /* ── passos (é uma sequência de verdade) ── */
+  .passos{list-style:none;counter-reset:p;display:grid;gap:10px;}
+  .passos li{counter-increment:p;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;
+    background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-md);padding:14px;}
+  .passos li::before{content:counter(p);font-family:var(--mono);font-size:15px;width:34px;height:34px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--border2);color:var(--text);}
+  .passos b{display:block;font-weight:600;margin-bottom:2px;color:var(--text);}
+  .passos span{font-size:13.5px;color:var(--text2);}
+
+  .bancos{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 10px;}
+  .chip{font-size:12.5px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:5px 12px;}
+  .chip.auto{border-color:var(--green-border);color:var(--text);}
+  .chip.auto i{color:var(--green);}
+
+  /* ── teste grátis ── */
+  .gratis{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;
+    background:var(--bg2);border:1px dashed var(--border2);border-radius:var(--r-lg);padding:18px 16px;}
+  .gratis p{margin:0;max-width:44ch;}
+
+  /* ── preço ── */
+  .preco{background:linear-gradient(160deg,rgba(29,158,117,.16),rgba(29,158,117,.03) 60%);border:1px solid var(--green-border);
+    border-radius:var(--r-xl);padding:24px 18px;text-align:center;}
+  .preco-nome{font-size:14px;color:var(--text2);margin-bottom:4px;}
+  .preco-val{font-family:var(--mono);font-size:52px;font-weight:500;line-height:1.05;letter-spacing:-.02em;}
+  .preco-val small{font-size:22px;color:var(--text2);margin-right:4px;}
+  .preco-cond{font-size:13.5px;color:var(--text2);margin:8px 0 18px;}
+  .preco .btn{width:100%;max-width:380px;}
+  .garantia{display:flex;gap:10px;align-items:flex-start;text-align:left;max-width:440px;margin:18px auto 0;
+    font-size:13px;color:var(--text2);}
+  .garantia i{color:var(--green);font-size:20px;flex-shrink:0;}
+
+  /* ── perguntas ── */
+  details{border-top:1px solid var(--border);padding:14px 2px;}
+  details:last-of-type{border-bottom:1px solid var(--border);}
+  summary{cursor:pointer;font-weight:500;list-style:none;display:flex;justify-content:space-between;gap:12px;}
+  summary::-webkit-details-marker{display:none;}
+  summary::after{content:'+';font-family:var(--mono);color:var(--text2);font-size:18px;line-height:1;}
+  details[open] summary::after{content:'–';}
+  details p{margin-top:8px;font-size:14px;}
+
+  .rodape{margin-top:64px;padding-top:20px;border-top:1px solid var(--border);font-size:12px;color:var(--text3);line-height:1.6;}
+  .rodape a{color:var(--text2);}
+  .vendedor{margin-top:10px;}
+
+  /* barra fixa no celular depois que o hero sai da tela */
+  .barra{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(13,13,13,.94);border-top:1px solid var(--border);display:flex;gap:10px;align-items:center;
+    justify-content:space-between;transform:translateY(110%);transition:transform .25s ease;z-index:20;}
+  .barra.visivel{transform:none;}
+  .barra span{font-size:13px;color:var(--text2);}
+  .barra span b{font-family:var(--mono);color:var(--text);font-size:16px;font-weight:500;}
+  @media(min-width:760px){.barra{display:none;}}
+
+  a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:6px;}
+  @media (prefers-reduced-motion: reduce){
+    .fatura.lendo .scan{animation:none;}
+    .lanc,.lanc-tag,.resultado,.barra{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topo">
+    <div class="marca"><i class="ti ti-wallet" aria-hidden="true"></i> Meu Balanço</div>
+    <a class="entrar" href="/">Já comprei: entrar</a>
+  </header>
+
+  <main>
+    <div class="hero" id="hero">
+      <h1>Ache os vazamentos da sua fatura e feche o mês no azul.</h1>
+      <p class="lede">Envie a fatura do cartão ou o extrato da conta. Em 2 minutos você vê as
+        <strong>assinaturas esquecidas</strong>, as <strong>parcelas que ainda vão pesar</strong> e os
+        <strong>juros que passaram batido</strong>. Depois, o app acompanha o seu mês.</p>
+      <div class="acoes">
+        <a class="btn btn-primario btn-grande js-comprar" href="https://pay.cakto.com.br/3fnmyy9_1423854" rel="noopener">
+          Quero o Meu Balanço Completo</a>
+        <a class="btn btn-grande" href="/raio-x/">Testar o Raio-X grátis</a>
+      </div>
+      <p class="nota-preco"><span class="js-preco">R$ 47</span>, pagamento único. Sem mensalidade. 7 dias de garantia.</p>
+
+      <div class="fatura" id="fatura" aria-label="Exemplo de fatura analisada pelo Raio-X">
+        <div class="scan" aria-hidden="true"></div>
+        <div class="fatura-topo"><b>Exemplo de fatura</b><span>7 lançamentos</span></div>
+        <div class="lanc" data-tipo="assinatura"><span class="lanc-nome">STREAMING PLUS</span><span class="lanc-val">R$ 39,90</span>
+          <span class="lanc-tag">Assinatura: cobrada nos últimos 3 meses</span></div>
+        <div class="lanc"><span class="lanc-nome">SUPERMERCADO BOM PRECO</span><span class="lanc-val">R$ 312,40</span><span class="lanc-tag"></span></div>
+        <div class="lanc" data-tipo="parcela"><span class="lanc-nome">LOJA DE MOVEIS 7/10</span><span class="lanc-val">R$ 160,00</span>
+          <span class="lanc-tag">Parcela 7 de 10: ainda faltam R$ 480,00</span></div>
+        <div class="lanc" data-tipo="assinatura"><span class="lanc-nome">MUSICA FAMILIA</span><span class="lanc-val">R$ 34,90</span>
+          <span class="lanc-tag">Assinatura: cobrada nos últimos 3 meses</span></div>
+        <div class="lanc" data-tipo="encargo"><span class="lanc-nome">JUROS ROTATIVO</span><span class="lanc-val">R$ 58,37</span>
+          <span class="lanc-tag">Juros por pagar menos que o total da fatura</span></div>
+        <div class="lanc" data-tipo="encargo"><span class="lanc-nome">ANUIDADE 12/12</span><span class="lanc-val">R$ 32,00</span>
+          <span class="lanc-tag">Anuidade: dá para pedir isenção ao banco</span></div>
+        <div class="lanc" data-tipo="encargo"><span class="lanc-nome">IOF ROTATIVO</span><span class="lanc-val">R$ 3,12</span>
+          <span class="lanc-tag">Encargo que some pagando a fatura inteira</span></div>
+        <div class="resultado">
+          <span class="resultado-rot">Dá para cortar, por ano</span>
+          <span class="resultado-val" id="resultado-val">R$ 1.480,92</span>
+        </div>
+        <div class="exemplo">Valores ilustrativos. A estimativa é conservadora: conta só 40% das assinaturas, porque ninguém corta todas.</div>
+      </div>
+    </div>
+
+    <section aria-labelledby="t-privacidade">
+      <div class="selo-privacidade">
+        <i class="ti ti-shield-lock" aria-hidden="true"></i>
+        <div><strong id="t-privacidade">Seu arquivo não sai do seu aparelho.</strong>
+          A fatura é lida e analisada dentro do seu navegador. Nada é enviado para servidor nenhum, e nós nunca vemos
+          seus lançamentos. Dá para conferir: abra o Raio-X, desligue a internet e ele continua funcionando.</div>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-oque">
+      <h2 id="t-oque">O que vem no Meu Balanço Completo</h2>
+      <div class="duas">
+        <div class="parte raiox">
+          <h3><i class="ti ti-scan" aria-hidden="true"></i> Raio-X da Fatura</h3>
+          <div class="sub">O relatório completo, com nome e valor de cada item.</div>
+          <ul>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span>Assinaturas e cobranças que se repetem, com o total por mês e por ano</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span>Compras parceladas, quantas parcelas faltam e quanto ainda vai sair</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span>Juros, IOF, multas, tarifas e anuidade, separados por tipo</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span>Onde você mais gasta, por categoria e por estabelecimento</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span>Uma estimativa de quanto dá para cortar por ano</span></li>
+          </ul>
+        </div>
+        <div class="parte app">
+          <h3><i class="ti ti-wallet" aria-hidden="true"></i> App Meu Balanço</h3>
+          <div class="sub">Para acompanhar o mês depois do Raio-X.</div>
+          <ul>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span>Entradas e saídas em segundos, com o saldo do mês na hora</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span>Contas fixas e parcelas que se lançam sozinhas nos próximos meses</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span>Importa a fatura ou o extrato sem duplicar o que já está lá</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span>Mostra quanto da sua renda já está comprometido</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span>Exporta para Excel e PDF, e funciona no celular mesmo sem internet</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-como">
+      <h2 id="t-como">Como funciona depois da compra</h2>
+      <ol class="passos">
+        <li><div><b>Pague no Pix ou no cartão</b><span>Pagamento único. Você recebe por e-mail o link do app.</span></div></li>
+        <li><div><b>Entre com o mesmo e-mail da compra</b><span>Pelo Google ou criando uma senha. O acesso é liberado em até 1 minuto depois do pagamento.</span></div></li>
+        <li><div><b>Envie sua fatura ou extrato</b><span>Em CSV ou OFX, o arquivo que o banco deixa baixar. O relatório aparece na hora, e com um toque os lançamentos vão para o app.</span></div></li>
+      </ol>
+
+      <div class="bancos" aria-label="Bancos">
+        <span class="chip auto"><i class="ti ti-circle-check" aria-hidden="true"></i> Nubank</span>
+        <span class="chip auto"><i class="ti ti-circle-check" aria-hidden="true"></i> Inter</span>
+        <span class="chip auto"><i class="ti ti-circle-check" aria-hidden="true"></i> Itaú</span>
+        <span class="chip">Outros bancos com CSV ou OFX</span>
+      </div>
+      <p style="font-size:13.5px;">Nubank, Inter e Itaú são reconhecidos sozinhos. Nos outros bancos, você indica uma vez qual coluna é
+        a data, a descrição e o valor, e segue normal. PDF não serve: no app ou no site do banco, procure <strong>exportar</strong>
+        ou <strong>baixar</strong> na fatura ou no extrato e escolha CSV ou OFX.</p>
+    </section>
+
+    <section>
+      <div class="gratis">
+        <p><strong>Quer ver antes de comprar?</strong> A prévia do Raio-X é grátis e não pede cadastro: mostra os totais da sua fatura.
+          O relatório com nome e valor de cada item vem com o Completo.</p>
+        <a class="btn" href="/raio-x/"><i class="ti ti-scan" aria-hidden="true"></i> Fazer o Raio-X grátis</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-preco" id="preco">
+      <div class="preco">
+        <div class="preco-nome" id="t-preco">Meu Balanço Completo: Raio-X da Fatura + app</div>
+        <div class="preco-val"><small>R$</small><span class="js-preco-num">47</span></div>
+        <div class="preco-cond">Pagamento único no Pix ou no cartão. Sem mensalidade. Acesso para sempre.</div>
+        <a class="btn btn-primario btn-grande js-comprar" href="https://pay.cakto.com.br/3fnmyy9_1423854" rel="noopener">
+          Quero o Meu Balanço Completo</a>
+        <div class="garantia"><i class="ti ti-shield-check" aria-hidden="true"></i>
+          <span><strong style="color:var(--text);font-weight:500;">7 dias de garantia.</strong> Se não gostar, peça o reembolso
+          dentro de 7 dias e receba o valor de volta.</span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-faq">
+      <h2 id="t-faq">Perguntas</h2>
+      <details><summary>Preciso entender de planilha ou de finanças?</summary>
+        <p>Não. Você envia o arquivo do banco e o Raio-X separa tudo sozinho. No app, lançar um gasto leva segundos.</p></details>
+      <details><summary>Meu banco não é Nubank, Inter nem Itaú. Funciona?</summary>
+        <p>Funciona se o banco deixar baixar a fatura ou o extrato em CSV ou OFX. Na primeira vez, você indica qual coluna é a data,
+          a descrição e o valor. PDF e print de tela não servem.</p></details>
+      <details><summary>Vocês veem os meus gastos?</summary>
+        <p>Não. A fatura é lida no seu aparelho e não é enviada a lugar nenhum. O que você salva no app fica na sua conta,
+          protegida pelo seu login, e só você acessa.</p></details>
+      <details><summary>Comprei. Como eu entro?</summary>
+        <p>Você recebe um e-mail com o link do app. Entre com o Google ou crie uma senha usando o <strong>mesmo e-mail da compra</strong>.
+          Se criar com senha, confirme o e-mail pelo link que chega na sua caixa de entrada. O acesso é liberado em até 1 minuto
+          depois do pagamento.</p></details>
+      <details><summary>Comprei com um e-mail e queria usar outro.</summary>
+        <p>Escreva para <a class="js-suporte" href="mailto:krentz.rafael@gmail.com">o suporte</a> com o e-mail da compra e o que você quer usar,
+          que a gente transfere o acesso.</p></details>
+      <details><summary>Tem mensalidade?</summary>
+        <p>Não. Você paga uma vez e o acesso é para sempre.</p></details>
+      <details><summary>Funciona no celular?</summary>
+        <p>Sim. Funciona no navegador do celular e do computador, e dá para instalar na tela inicial como um app.
+          Os lançamentos funcionam mesmo sem internet e sincronizam quando ela volta.</p></details>
+      <details><summary>Isso é recomendação de investimento?</summary>
+        <p>Não. O Meu Balanço é uma ferramenta para organizar o orçamento, com conteúdo educativo. Não recomenda investimentos
+          nem promete retorno.</p></details>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div><a href="/raio-x/">Raio-X grátis</a> &nbsp; <a href="/">Entrar no app</a> &nbsp;
+      <a class="js-suporte" href="mailto:krentz.rafael@gmail.com">Suporte</a></div>
+    <!-- Decreto 7.962/2013: nome, CPF ou CNPJ, endereço e e-mail do vendedor. -->
+    <div class="vendedor">Vendido por Rafael Krentz, CPF 005.813.150-73. Endereço: Rua Dário Totta, 215, Teresópolis,
+      Porto Alegre/RS, CEP 90840-290. Contato: <a class="js-suporte js-suporte-email" href="mailto:krentz.rafael@gmail.com">krentz.rafael@gmail.com</a>.
+      Pagamento processado pela Cakto.</div>
+    <div>Conteúdo educativo sobre orçamento. Não é recomendação de investimento.</div>
+  </footer>
+</div>
+
+<div class="barra" id="barra" aria-hidden="true">
+  <span>Completo por <b class="js-preco">R$ 47</b></span>
+  <a class="btn btn-primario js-comprar" href="https://pay.cakto.com.br/3fnmyy9_1423854" rel="noopener" tabindex="-1">Quero o Completo</a>
+</div>
+
+<script type="module">
+  // Preço, link de checkout e e-mail de suporte vêm do js/config.js: um lugar só para mudar.
+  import { PRODUTOS, SUPORTE } from '/js/config.js';
+  import { iniciarCheckout, pageView } from '/js/pixel.js';
+
+  const p = PRODUTOS.app_basico;
+  if (p && p.checkoutUrl) {
+    document.querySelectorAll('.js-comprar').forEach(a => {
+      a.href = p.checkoutUrl;
+      a.addEventListener('click', () => iniciarCheckout({ content_name: 'meu-balanco-completo', value: p.preco, currency: 'BRL' }));
+    });
+    document.querySelectorAll('.js-preco').forEach(e => { e.textContent = p.precoLabel; });
+    document.querySelectorAll('.js-preco-num').forEach(e => { e.textContent = String(p.preco); });
+  }
+  if (SUPORTE && SUPORTE.email) {
+    document.querySelectorAll('.js-suporte').forEach(a => { a.href = 'mailto:' + SUPORTE.email; });
+    document.querySelectorAll('.js-suporte-email').forEach(a => { a.textContent = SUPORTE.email; });
+  }
+  pageView();
+</script>
+<script>
+  // A leitura da fatura: uma passada só, ao carregar. Sem movimento para quem pediu menos movimento.
+  (function () {
+    var fatura = document.getElementById('fatura');
+    var achados = fatura.querySelectorAll('.lanc[data-tipo]');
+    var calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function marcarTudo() { achados.forEach(function (l) { l.classList.add('achado'); }); fatura.classList.add('pronta'); }
+    if (calmo) { marcarTudo(); }
+    else {
+      fatura.style.setProperty('--scan-fim', (fatura.offsetHeight - 40) + 'px');
+      var iniciar = function () {
+        fatura.classList.add('lendo');
+        var topoFatura = fatura.getBoundingClientRect().top;
+        achados.forEach(function (l) {
+          var pos = (l.getBoundingClientRect().top - topoFatura) / fatura.offsetHeight;
+          setTimeout(function () { l.classList.add('achado'); }, 250 + pos * 2100);
+        });
+        setTimeout(function () { fatura.classList.add('pronta'); }, 2500);
+      };
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) {
+          if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); iniciar(); }
+        }, { threshold: 0.35 });
+        io.observe(fatura);
+      } else { iniciar(); }
+    }
+
+    // Barra de compra fixa no celular, só depois que o hero sai da tela.
+    var barra = document.getElementById('barra');
+    var hero = document.getElementById('hero');
+    var preco = document.getElementById('preco');
+    if ('IntersectionObserver' in window) {
+      var heroFora = false, precoVisivel = false;
+      var atualizar = function () {
+        var mostrar = heroFora && !precoVisivel;
+        barra.classList.toggle('visivel', mostrar);
+        barra.setAttribute('aria-hidden', mostrar ? 'false' : 'true');
+        barra.querySelector('a').tabIndex = mostrar ? 0 : -1;
+      };
+      new IntersectionObserver(function (es) { heroFora = !es[0].isIntersecting; atualizar(); }).observe(hero);
+      new IntersectionObserver(function (es) { precoVisivel = es[0].isIntersecting; atualizar(); }).observe(preco);
+    }
+  })();
+</script>
+</body>
+</html>

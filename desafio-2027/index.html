@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-pixel="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desafio 2027: quanto você junta com o seu salário</title>
+<meta name="description" content="Planilha + guia para juntar dinheiro em 52 semanas, com uma meta do tamanho da sua renda. R$ 27, acesso na hora.">
+<meta property="og:title" content="Desafio 2027: quanto você junta com o seu salário?">
+<meta property="og:description" content="Planilha + guia para juntar dinheiro em 52 semanas. R$ 27.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://meubalanco.web.app/desafio-2027/">
+<meta property="og:image" content="https://meubalanco.web.app/desafio-2027/capa.png">
+<link rel="canonical" href="https://meubalanco.web.app/desafio-2027/">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bricolage-grotesque@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bricolage-grotesque@5/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5/600.css">
+<style>
+  :root {
+    --forest: #0E3B2E;
+    --leaf: #1F6B52;
+    --mint: #D7EDE3;
+    --paper: #F5F7F6;
+    --marker: #FFD43B;
+    --ink: #14211C;
+    --muted: #5E6E67;
+    --line: #D9E1DD;
+    --display: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+    --body: "Figtree", "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.55 var(--body); }
+  img { max-width: 100%; }
+  a { color: inherit; }
+  .wrap { width: min(1080px, 100% - 40px); margin-inline: auto; }
+  .narrow { width: min(680px, 100% - 40px); margin-inline: auto; }
+
+  /* top + hero */
+  .hero { background: var(--forest); color: #fff; padding: 20px 0 64px; }
+  .brand { font: 700 15px/1 var(--display); letter-spacing: .01em; color: var(--mint); margin: 0 0 40px; }
+  .hero-grid { display: grid; gap: 36px; align-items: start; }
+  @media (min-width: 900px) { .hero-grid { grid-template-columns: 1fr 1.05fr; gap: 56px; } .hero { padding-bottom: 88px; } }
+  h1 { font: 800 clamp(38px, 6.4vw, 64px)/1.02 var(--display); letter-spacing: -.02em; margin: 0 0 18px; }
+  .hero p.sub { font-size: 19px; color: #CFE3DA; margin: 0 0 8px; max-width: 34ch; }
+  .hero .start { color: var(--marker); font-weight: 600; margin: 18px 0 0; }
+
+  .calc { background: #fff; color: var(--ink); border-radius: 22px; padding: 26px 22px 24px; box-shadow: 0 24px 60px -24px rgba(0,0,0,.45); }
+  @media (min-width: 600px) { .calc { padding: 32px 32px 28px; } }
+  .calc label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 8px; }
+  .money { display: flex; align-items: center; border: 2px solid var(--line); border-radius: 12px; padding: 0 14px; transition: border-color .15s; }
+  .money:focus-within { border-color: var(--leaf); }
+  .money span { font: 700 22px var(--display); color: var(--muted); margin-right: 8px; }
+  .money input { border: 0; outline: 0; font: 700 28px/1 var(--display); color: var(--ink); width: 100%; padding: 12px 0; background: transparent; }
+  .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 22px; padding: 0; border: 0; }
+  .levels legend { font-weight: 600; font-size: 15px; margin-bottom: 8px; padding: 0; }
+  .levels input { position: absolute; opacity: 0; pointer-events: none; }
+  .levels label { margin: 0; text-align: center; border: 2px solid var(--line); border-radius: 12px; padding: 10px 4px; cursor: pointer; font-weight: 600; line-height: 1.2; }
+  .levels label small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+  .levels input:checked + label { border-color: var(--leaf); background: var(--mint); }
+  .levels input:focus-visible + label { outline: 3px solid var(--marker); outline-offset: 2px; }
+  .result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 4px; }
+  .result strong { font: 800 clamp(40px, 9vw, 54px)/1 var(--display); letter-spacing: -.02em; }
+  .result span { color: var(--muted); }
+  .weekly { margin: 0 0 18px; color: var(--ink); }
+  .weekly b { background: linear-gradient(transparent 55%, var(--marker) 55%); padding: 0 2px; }
+  .weeks { display: grid; grid-template-columns: repeat(13, 1fr); gap: 5px; margin: 0 0 8px; }
+  .weeks i { aspect-ratio: 1; border-radius: 4px; border: 1.5px solid #B9D3C7; background: #fff; }
+  .weeks i.on { background: var(--marker); border-color: #E2B600; }
+  .weeks-note { font-size: 13px; color: var(--muted); margin: 0 0 20px; }
+
+  .cta { display: block; width: 100%; text-align: center; text-decoration: none; background: var(--marker); color: var(--ink); font: 800 20px/1.2 var(--display); padding: 18px 20px; border-radius: 14px; border: 0; cursor: pointer; transition: transform .12s ease, background-color .12s; }
+  .cta:hover { background: #FFC800; }
+  .cta:active { transform: scale(.98); }
+  .cta:focus-visible { outline: 3px solid var(--leaf); outline-offset: 3px; }
+  .cta-note { text-align: center; font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+
+  /* sections */
+  section { padding: 64px 0; }
+  section + section { border-top: 1px solid var(--line); }
+  h2 { font: 800 clamp(28px, 4.4vw, 40px)/1.08 var(--display); letter-spacing: -.015em; margin: 0 0 14px; }
+  .lead { font-size: 19px; color: var(--muted); margin: 0 0 32px; max-width: 46ch; }
+
+  .includes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .includes li { display: grid; grid-template-columns: 56px 1fr; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+  .includes li:first-child { border-top: 1px solid var(--line); }
+  .includes h3 { font: 700 21px/1.2 var(--display); margin: 2px 0 6px; }
+  .includes p { margin: 0; color: var(--muted); }
+  .icon { width: 56px; height: 56px; border-radius: 14px; background: var(--mint); display: grid; place-items: center; }
+  .icon svg { width: 28px; height: 28px; stroke: var(--leaf); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .modes { display: grid; gap: 28px; }
+  @media (min-width: 760px) { .modes { grid-template-columns: repeat(3, 1fr); } }
+  .mode h3 { font: 700 21px/1.2 var(--display); margin: 14px 0 4px; }
+  .mode p { margin: 0; color: var(--muted); }
+  .bars { display: flex; align-items: flex-end; gap: 1.5px; height: 84px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+  .bars span { flex: 1; background: var(--leaf); border-radius: 1px 1px 0 0; }
+  .mode.pick .bars span { background: #E2B600; }
+  .pick-tag { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; background: var(--marker); padding: 2px 8px; border-radius: 6px; }
+  .modes-note { margin: 28px 0 0; color: var(--muted); }
+
+  .duo { display: grid; gap: 28px; align-items: center; }
+  @media (min-width: 820px) { .duo { grid-template-columns: 1fr 1fr; gap: 56px; } }
+  .split { border-radius: 14px; overflow: hidden; display: grid; grid-template-columns: 40fr 60fr; min-height: 132px; font-weight: 600; }
+  .split div { padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+  .split div:first-child { background: var(--mint); }
+  .split div:last-child { background: var(--leaf); color: #fff; }
+  .split b { font: 800 26px/1.1 var(--display); }
+  .split small { font-weight: 400; opacity: .85; }
+  @media (max-width: 520px) { .split span { font-size: 14px; } .split b { font-size: 21px; } .split div { padding: 14px 12px; } }
+
+  .why { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; counter-reset: none; }
+  .why li { padding: 18px 0 18px 22px; border-left: 3px solid var(--marker); margin-bottom: 14px; background: #fff; border-radius: 0 12px 12px 0; padding-right: 18px; }
+  .why b { display: block; font: 700 19px/1.25 var(--display); margin-bottom: 4px; }
+  .why span { color: var(--muted); }
+
+  .offer { background: var(--forest); color: #fff; }
+  .offer-box { background: #fff; color: var(--ink); border-radius: 22px; padding: 30px 24px; max-width: 520px; margin: 0 auto; }
+  @media (min-width: 600px) { .offer-box { padding: 40px; } }
+  .offer h2 { color: #fff; text-align: center; }
+  .offer .lead { color: #CFE3DA; text-align: center; margin-inline: auto; }
+  .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 4px; }
+  .price strong { font: 800 64px/1 var(--display); letter-spacing: -.03em; white-space: nowrap; }
+  .price span { color: var(--muted); }
+  .checks { list-style: none; padding: 0; margin: 20px 0 26px; }
+  .checks li { padding: 8px 0 8px 32px; position: relative; border-bottom: 1px dashed var(--line); }
+  .checks li::before { content: ""; position: absolute; left: 0; top: 11px; width: 18px; height: 18px; border-radius: 5px; background: var(--marker); }
+  .checks li::after { content: ""; position: absolute; left: 6px; top: 14px; width: 5px; height: 9px; border: solid var(--ink); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+  .guarantee { margin: 22px 0 0; padding: 16px; border-radius: 12px; background: var(--paper); font-size: 15px; }
+  .guarantee b { font-family: var(--display); }
+
+  details { border-bottom: 1px solid var(--line); }
+  details:first-of-type { border-top: 1px solid var(--line); }
+  summary { cursor: pointer; list-style: none; padding: 20px 40px 20px 0; position: relative; font: 700 19px/1.3 var(--display); }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; position: absolute; right: 4px; top: 16px; font: 400 28px/1 var(--body); color: var(--leaf); transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  summary:focus-visible { outline: 3px solid var(--marker); outline-offset: 2px; }
+  details p { margin: 0 0 20px; color: var(--muted); max-width: 60ch; }
+
+  footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; }
+  footer p { margin: 0 0 6px; }
+
+  .sticky { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(14,59,46,.96); display: none; z-index: 10; }
+  .sticky .cta { font-size: 18px; padding: 14px; }
+  @media (max-width: 899px) { .sticky.show { display: block; } body { padding-bottom: 76px; } }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="brand">Meu Balanço</p>
+    <div class="hero-grid">
+      <div>
+        <h1>Quanto você junta em 2027 com o seu salário?</h1>
+        <p class="sub">O Desafio 2027 divide a sua meta em 52 semanas, com um valor que cabe na sua renda. Faça a sua conta:</p>
+        <p class="start">A semana 1 começa em 4 de janeiro.</p>
+      </div>
+
+      <div class="calc" aria-labelledby="calc-title">
+        <form id="calc" onsubmit="return false">
+          <label for="renda" id="calc-title">Sua renda mensal líquida</label>
+          <div class="money"><span aria-hidden="true">R$</span><input id="renda" inputmode="numeric" autocomplete="off" value="3.000" aria-describedby="renda-help"></div>
+          <p id="renda-help" class="weeks-note" style="margin:6px 0 0">O que cai na conta, depois dos descontos.</p>
+          <fieldset class="levels">
+            <legend>Quanto guardar por mês</legend>
+            <input type="radio" name="nivel" id="n5" value="0.05"><label for="n5">5%<small>leve</small></label>
+            <input type="radio" name="nivel" id="n10" value="0.10" checked><label for="n10">10%<small>firme</small></label>
+            <input type="radio" name="nivel" id="n15" value="0.15"><label for="n15">15%<small>turbo</small></label>
+          </fieldset>
+        </form>
+        <div aria-live="polite">
+          <p class="result"><strong id="ano">R$ 3.600</strong><span>guardados até dezembro de 2027</span></p>
+          <p class="weekly">São <b id="semana">R$ 69,23 por semana</b>, em média.</p>
+        </div>
+        <div class="weeks" id="weeks" aria-hidden="true"></div>
+        <p class="weeks-note">Cada quadrado é uma semana do seu ano. Na planilha, você marca cada uma que guardar.</p>
+        <a class="cta js-checkout" href="#">Quero o Desafio 2027 por R$ 27</a>
+        <p class="cta-note">Acesso na hora, por e-mail. Garantia de 7 dias.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="narrow">
+      <h2>O que você recebe</h2>
+      <p class="lead">Tudo pronto para começar em janeiro, no computador ou no celular.</p>
+      <ul class="includes">
+        <li>
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></div>
+          <div><h3>Planilha do Desafio 2027</h3><p>Excel e Google Planilhas. Calcula o valor de cada uma das 52 semanas, marca o que você guardou e mostra quanto falta. Tem versão para fazer a dois e um orçamento do mês para ver quanto sobra.</p></div>
+        </li>
+        <li>
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h6M8 12h6"/></svg></div>
+          <div><h3>Guia das 52 semanas</h3><p>PDF de 11 páginas: como escolher a meta, onde deixar o dinheiro, uma missão para cada mês do ano e o que fazer quando uma semana não fecha.</p></div>
+        </li>
+        <li>
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></div>
+          <div><h3>Tabela para a geladeira</h3><p>Imprima, cole e pinte cada semana guardada. Ver o quadro enchendo é o que faz você não parar.</p></div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Três jeitos de chegar ao mesmo total</h2>
+      <p class="lead">Você escolhe em que época guarda mais. A planilha calcula todas as semanas.</p>
+      <div class="modes">
+        <div class="mode"><div class="bars" data-mode="fixo" aria-hidden="true"></div><h3>Fixo</h3><p>O mesmo valor toda semana. Para quem tem salário certo e gosta de rotina.</p></div>
+        <div class="mode"><div class="bars" data-mode="crescente" aria-hidden="true"></div><h3>Crescente</h3><p>Começa com poucos reais e sobe um pouco a cada semana. Para quem está começando do zero.</p></div>
+        <div class="mode pick"><div class="bars" data-mode="decrescente" aria-hidden="true"></div><h3>Decrescente</h3><p>Começa forte em janeiro e chega leve em dezembro, quando vêm Natal e presentes.</p><span class="pick-tag">O que a gente sugere</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap duo">
+      <div>
+        <h2>Sozinho ou a dois</h2>
+        <p class="lead" style="margin-bottom:0">No desafio a dois, cada um guarda na proporção do que ganha. É mais justo que meio a meio e evita briga por dinheiro.</p>
+      </div>
+      <div>
+        <div class="split" role="img" aria-label="Ana guarda 40% da meta e Bruno 60%">
+          <div><span>Ana ganha R$ 2.000</span><b>R$ 46,15<small> /semana</small></b></div>
+          <div><span>Bruno ganha R$ 3.000</span><b>R$ 69,23<small> /semana</small></b></div>
+        </div>
+        <p class="weeks-note" style="margin-top:10px">Meta do casal: R$ 6.000 em 2027. Ana entra com 40% e Bruno com 60%.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="narrow">
+      <h2>Feito para não desistir em março</h2>
+      <p class="lead">Uma meta de ano inteiro assusta. Uma meta de uma semana, não.</p>
+      <ul class="why">
+        <li><b>A meta sai da sua renda</b><span>Nada de "R$ 40 mil em 2027" para quem ganha R$ 3 mil. Você guarda um valor possível e termina o ano.</span></li>
+        <li><b>Atrasou? Tem regra para isso</b><span>Em vez de pagar em dobro na semana seguinte, você divide o atraso pelas quatro semanas seguintes.</span></li>
+        <li><b>Uma missão por mês</b><span>IPVA em janeiro, Carnaval, restituição do IR, Black Friday, 13º salário: o guia prepara você para cada um.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="offer" id="oferta">
+    <div class="wrap">
+      <h2>Comece 2027 com o desafio pronto</h2>
+      <p class="lead">Pagamento único, acesso na hora.</p>
+      <div class="offer-box">
+        <p style="margin:0 0 6px;font-weight:600">Desafio 2027</p>
+        <p class="price"><strong>R$ 27</strong><span>à vista no Pix ou no cartão</span></p>
+        <ul class="checks">
+          <li>Planilha do Desafio 2027 (Excel e Google Planilhas)</li>
+          <li>Desafio a dois, proporcional à renda</li>
+          <li>Guia das 52 semanas em PDF</li>
+          <li>Tabela para imprimir e colar na geladeira</li>
+        </ul>
+        <a class="cta js-checkout" href="#">Quero o Desafio 2027 por R$ 27</a>
+        <p class="guarantee"><b>Garantia de 7 dias.</b> Se não gostar, peça o reembolso nesse prazo e receba o valor de volta.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="narrow">
+      <h2>Dúvidas</h2>
+      <details><summary>Preciso saber mexer em Excel?</summary><p>Não. Você preenche os campos amarelos (renda, quanto guardar, modo e data de início) e a planilha calcula o resto.</p></details>
+      <details><summary>Funciona no celular?</summary><p>Sim, pelo Google Planilhas. Você abre o link, faz uma cópia só sua e marca as semanas pelo app.</p></details>
+      <details><summary>Quando começa?</summary><p>A semana 1 começa na segunda-feira, 4 de janeiro de 2027. Se você começar depois, é só trocar a data na planilha que todas as semanas se ajustam.</p></details>
+      <details><summary>E se eu não conseguir guardar em alguma semana?</summary><p>O guia traz a regra das 4 semanas: em vez de pagar em dobro, você divide o valor atrasado pelas quatro semanas seguintes e segue no desafio.</p></details>
+      <details><summary>Como eu recebo?</summary><p>Logo depois do pagamento, chega no seu e-mail o acesso à área de membros, com a planilha, o link do Google Planilhas e o guia em PDF.</p></details>
+      <details><summary>Isso é um investimento?</summary><p>Não. É um método para guardar dinheiro toda semana. O guia explica como escolher um lugar seguro para deixar o dinheiro, mas não indica produtos nem promete rendimento.</p></details>
+      <details><summary>E se eu não gostar?</summary><p>Você tem 7 dias de garantia. Pedindo o reembolso nesse prazo, recebe o valor de volta.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="narrow">
+    <p>Meu Balanço. Desafio 2027.</p>
+    <p>Conteúdo educativo. Não é recomendação de investimento nem promessa de resultado.</p>
+    <!-- Dados do vendedor exigidos pelo Decreto 7.962/2013: troque os campos entre colchetes. -->
+    <p class="seller">Vendido por Rafael Krentz, CPF 005.813.150-73.<br>
+    Endereço: Rua Dário Totta, 215, Teresópolis, Porto Alegre/RS, CEP 90840-290.<br>
+    Contato: <a href="mailto:krentz.rafael@gmail.com">krentz.rafael@gmail.com</a></p>
+  </div>
+</footer>
+
+<div class="sticky" id="sticky"><a class="cta js-checkout" href="#">Quero o Desafio 2027 por R$ 27</a></div>
+
+<script>
+  const CHECKOUT_URL = "https://pay.cakto.com.br/kwejqfd_1423350";
+
+  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const brl0 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  const renda = document.getElementById("renda");
+  const ano = document.getElementById("ano");
+  const semana = document.getElementById("semana");
+  const weeks = document.getElementById("weeks");
+
+  for (let i = 0; i < 52; i++) weeks.appendChild(document.createElement("i"));
+
+  function parseRenda() {
+    const digits = renda.value.replace(/\D/g, "");
+    return digits ? Number(digits) : 0;
+  }
+  function update() {
+    const r = parseRenda();
+    const p = Number(document.querySelector("input[name=nivel]:checked").value);
+    const total = r * p * 12;
+    ano.textContent = brl0.format(Math.round(total));
+    semana.textContent = brl.format(total / 52) + " por semana";
+  }
+  renda.addEventListener("input", () => {
+    const r = parseRenda();
+    renda.value = r ? r.toLocaleString("pt-BR") : "";
+    update();
+  });
+  document.querySelectorAll("input[name=nivel]").forEach(el => el.addEventListener("change", update));
+  update();
+
+  // One orchestrated moment: the 52 weeks fill in once when the calculator is first seen.
+  const squares = [...weeks.children];
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function fill() {
+    if (reduce) { squares.forEach(s => s.classList.add("on")); return; }
+    squares.forEach((s, i) => setTimeout(() => s.classList.add("on"), 300 + i * 28));
+  }
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { fill(); io.disconnect(); }
+    }, { threshold: 0.4 });
+    io.observe(weeks);
+  } else { fill(); }
+
+  // Mode bars: 52 bars per mode, same total.
+  document.querySelectorAll(".bars").forEach(el => {
+    const mode = el.dataset.mode;
+    for (let n = 1; n <= 52; n++) {
+      const v = mode === "fixo" ? 26.5 : mode === "crescente" ? n : 53 - n;
+      const b = document.createElement("span");
+      b.style.height = (v / 52 * 100) + "%";
+      el.appendChild(b);
+    }
+  });
+
+  // Checkout links (o evento do Pixel fica no script de módulo, no fim da página).
+  document.querySelectorAll(".js-checkout").forEach(a => { a.href = CHECKOUT_URL; });
+
+  // Sticky buy button on mobile after the hero.
+  const sticky = document.getElementById("sticky");
+  const hero = document.querySelector(".hero");
+  const offer = document.getElementById("oferta");
+  if ("IntersectionObserver" in window) {
+    let heroOut = false, offerIn = false;
+    const toggle = () => sticky.classList.toggle("show", heroOut && !offerIn);
+    new IntersectionObserver(e => { heroOut = !e[0].isIntersecting; toggle(); }).observe(hero);
+    new IntersectionObserver(e => { offerIn = e[0].isIntersecting; toggle(); }).observe(offer);
+  }
+</script>
+<script type="module">
+  // Pixel da Meta: só liga quando PIXEL.id estiver preenchido no js/config.js.
+  import { pageView, iniciarCheckout } from '/js/pixel.js';
+  pageView();
+  document.querySelectorAll('.js-checkout').forEach(a => a.addEventListener('click', () =>
+    iniciarCheckout({ content_name: 'desafio-2027', value: 27, currency: 'BRL' })));
+</script>
+</body>
+</html>

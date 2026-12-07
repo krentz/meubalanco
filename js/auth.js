@@ -113,7 +113,8 @@ function mostrarTelaAcesso(estado, user) {
     if (accessIcon) accessIcon.className = 'ti ti-lock';
     if (accessTitle) accessTitle.textContent = 'Acesso pendente';
     if (accessMsg) accessMsg.innerHTML = 'A conta <strong>' + escapar(email) + '</strong> ainda não tem acesso liberado. ' +
-      'Se você <em>acabou de comprar</em>, a liberação cai em instantes — é só recarregar.';
+      'Se você <em>acabou de comprar</em>, a liberação cai em até 1 minuto — é só recarregar. ' +
+      'Confira também se entrou com o <strong>mesmo e-mail usado na compra</strong>.';
     const destino = primeiroCheckoutDisponivel();
     if (accessBuy && destino) {
       accessBuy.href = destino.checkoutUrl;
@@ -129,9 +130,9 @@ function mostrarTelaAcesso(estado, user) {
 
 /** O primeiro produto com link de checkout preenchido no config. */
 function primeiroCheckoutDisponivel() {
-  for (const chave of ['metodo', 'app_basico', 'raio_x']) {
+  for (const chave of ['app_basico', 'raio_x', 'metodo']) {
     const p = PRODUTOS[chave];
-    if (p && p.checkoutUrl) return p;
+    if (p && p.ativo !== false && p.checkoutUrl) return p;
   }
   return null;
 }

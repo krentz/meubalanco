@@ -224,6 +224,8 @@
   .auth-links a{color:var(--text2);font-size:13px;text-decoration:none;}
   .auth-links a:hover{color:var(--text);text-decoration:underline;}
   .auth-foot{margin-top:24px;color:var(--text3);font-size:11px;}
+  .auth-dica{margin-top:18px;color:var(--text2);font-size:12.5px;line-height:1.5;}
+  .auth-dica strong{color:var(--text);font-weight:500;}
   /* chip de usuário logado no topo */
   #auth-user{display:none;align-items:center;gap:8px;}
   .auth-user-name{font-size:12px;color:var(--text2);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -374,11 +376,12 @@
     </div>
     <div id="auth-err"></div>
     <div id="auth-msg"></div>
+    <div class="auth-dica" id="auth-dica-compra">Comprou o Meu Balanço? Entre com o Google ou crie a conta usando o <strong>mesmo e-mail da compra</strong>.</div>
     <div class="auth-foot">Seus dados ficam salvos com segurança na sua conta.</div>
   </div>
 </div>
 
-<!-- ── tela de acesso pendente (Etapa 3: liberação Hotmart) ── -->
+<!-- ── tela de acesso pendente (liberação pelo webhook da Cakto) ── -->
 <div id="access-overlay" class="hidden">
   <div class="auth-box">
     <div class="auth-logo"><i id="access-icon" class="ti ti-lock"></i></div>

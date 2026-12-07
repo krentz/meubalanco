@@ -1,5 +1,5 @@
 // ╔══════════════════════════════════════════════════════════════════════════════
-// ║  MAPEAMENTO HOTMART → ACESSOS  (autoridade do SERVIDOR)
+// ║  MAPEAMENTO PRODUTO VENDIDO → ACESSOS  (autoridade do SERVIDOR)
 // ║
 // ║  Este arquivo decide o que cada compra libera. Fica no servidor de propósito:
 // ║  o cliente não pode ser a autoridade sobre quem comprou o quê. O js/config.js
@@ -9,17 +9,35 @@
 // ║  que aparece em data.product.id do webhook) e/ou `ofertaCodigos` (o código da
 // ║  oferta, em data.purchase.offer.code). Funciona dos dois jeitos, então tanto
 // ║  faz criar 3 produtos separados ou 1 produto com 3 ofertas.
+// ║
+// ║  CAKTO: `caktoProdutoIds` (o id do produto, que aparece na URL do painel e em
+// ║  data.product.id do webhook) e/ou `caktoOfertaIds` (o código da oferta, que
+// ║  é a primeira parte do link pay.cakto.com.br/<oferta>_<checkout>). Todas as
+// ║  ofertas de um mesmo produto (preço cheio, preço de upsell) liberam o mesmo.
 // ╚══════════════════════════════════════════════════════════════════════════════
 
 const ACESSOS = ['app_basico', 'raio_x', 'metodo', 'diagnostico'];
 
 const PRODUTOS = [
   {
+    // O produto vendido hoje: app + Raio-X da Fatura juntos, na Cakto.
+    chave: 'completo',
+    nome: 'Meu Balanço Completo (app + Raio-X)',
+    produtoIds: [],
+    ofertaCodigos: [],
+    caktoProdutoIds: ['08d7ae3b-0e22-4ba9-9c34-85661afdca90'],
+    // 3fnmyy9 = preço cheio (R$ 47) · cfoh852 = preço especial de upsell (R$ 37)
+    caktoOfertaIds: ['3fnmyy9', 'cfoh852'],
+    acessos: ['app_basico', 'raio_x'],
+  },
+  {
     chave: 'app_basico',
     nome: 'Meu Balanço (app)',
     // Produto que já existe e já vendeu.
     produtoIds: ['O106585271M', '106585271', 5886707],
     ofertaCodigos: [],
+    caktoProdutoIds: [],
+    caktoOfertaIds: [],
     acessos: ['app_basico'],
   },
   {
@@ -27,6 +45,8 @@ const PRODUTOS = [
     nome: 'Raio-X da Fatura',
     produtoIds: [],            // ← preencher com o id do produto na Hotmart
     ofertaCodigos: ['raiox'],  // ← ou o código da oferta
+    caktoProdutoIds: [],
+    caktoOfertaIds: [],
     acessos: ['raio_x'],
   },
   {
@@ -34,6 +54,8 @@ const PRODUTOS = [
     nome: 'Método 30 dias',
     produtoIds: [],
     ofertaCodigos: ['metodo'],
+    caktoProdutoIds: [],
+    caktoOfertaIds: [],
     // O Método inclui o app, conforme a escada de produtos.
     acessos: ['metodo', 'app_basico'],
   },
@@ -42,6 +64,8 @@ const PRODUTOS = [
     nome: 'Diagnóstico com especialista',
     produtoIds: [],
     ofertaCodigos: ['diagnostico'],
+    caktoProdutoIds: [],
+    caktoOfertaIds: [],
     // Se você decidir que o Diagnóstico também dá o app, acrescente
     // 'app_basico' aqui. Só isso.
     acessos: ['diagnostico'],

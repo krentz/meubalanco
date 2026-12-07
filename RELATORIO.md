@@ -1,5 +1,17 @@
 # Meu Balanço v2 — Relatório de entrega
 
+> **Atualização 07/12/2026: vendas migradas para a Cakto.** O que vale agora:
+> - Produto à venda: **Meu Balanço Completo** (app + Raio-X), R$ 47, e oferta
+>   de R$ 37 para o upsell depois do Desafio 2027. Mapeado como `completo` em
+>   [functions/produtos.js](functions/produtos.js).
+> - Webhook novo `caktoWebhook` ([functions/cakto.js](functions/cakto.js) traduz
+>   o payload; a regra de acesso continua toda em `aplicarEvento`, no
+>   [webhook-core.js](functions/webhook-core.js)). Secret: `CAKTO_WEBHOOK_SECRET`.
+> - Testes: [tests/emu/webhook-cakto.test.js](tests/emu/webhook-cakto.test.js).
+> - Método 30 dias fora da vitrine até o conteúdo ser revisado.
+> - Página de vendas: [completo/index.html](completo/index.html).
+> As seções abaixo sobre a Hotmart ficam como histórico.
+
 Escada de três produtos construída sobre o app existente, com controle de acesso
 agora verificado no servidor.
 
@@ -217,6 +229,12 @@ funcionam):
 
 O app de R$ 27 (`O106585271M`) já está mapeado e continua funcionando.
 
+> **Lançamento (04/12): só Raio-X e Método.** O Diagnóstico está fora da
+> vitrine (`PRODUTOS.diagnostico.ativo = false` em [js/config.js](js/config.js)):
+> a aba dele some para quem não comprou, e o resto do código, das Rules e do
+> webhook continua lá, pronto para ligar. Não precisa criar o produto dele na
+> Hotmart agora.
+
 **Depois de criar, preencha dois arquivos:**
 
 1. [functions/produtos.js](functions/produtos.js) — o id de cada produto em
@@ -273,6 +291,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://meubalanco.web.app/raio-x/     
   [js/config.js](js/config.js). Registre o app em Firebase Console → App Check
   com reCAPTCHA v3, deixe em **modo monitor alguns dias**, e só depois ative o
   enforce. Ligar o enforce antes de configurar o site key quebra o app.
+- **Colocar o Diagnóstico à venda:** `PRODUTOS.diagnostico.ativo = true` e o
+  `checkoutUrl` dele em [js/config.js](js/config.js), mais o produto na Hotmart.
 - **Agendamento do Diagnóstico:** `AGENDAMENTO.url`.
 
 ---

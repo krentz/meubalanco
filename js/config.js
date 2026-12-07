@@ -1,9 +1,9 @@
 // ╔══════════════════════════════════════════════════════════════════════════════
 // ║  CONFIGURAÇÃO DO PRODUTO — é aqui que você edita preços, links e IDs.
 // ║  Este arquivo vai para o navegador, então NÃO coloque segredo nenhum aqui.
-// ║  (Hottok da Hotmart, chaves de API privadas: ficam em secrets das Functions.)
+// ║  (Chave do webhook da Cakto, hottok da Hotmart: ficam em secrets das Functions.)
 // ║
-// ║  O mapeamento "produto da Hotmart → acesso liberado" NÃO fica aqui: fica em
+// ║  O mapeamento "produto vendido → acesso liberado" NÃO fica aqui: fica em
 // ║  functions/produtos.js, no servidor, porque o cliente não pode ser a
 // ║  autoridade sobre quem comprou o quê.
 // ╚══════════════════════════════════════════════════════════════════════════════
@@ -17,26 +17,41 @@ export const ACESSOS = {
 };
 
 /**
+ * O que está à venda hoje: o app e o Raio-X da Fatura juntos, num produto só
+ * da Cakto ("Meu Balanço Completo"). As telas de venda do app e do Raio-X
+ * levam para o mesmo checkout. No servidor, esse produto é o `completo` de
+ * functions/produtos.js, que libera `app_basico` + `raio_x`.
+ *
+ * Para voltar a vender separado: crie os produtos na Cakto, mapeie cada um em
+ * functions/produtos.js e troque o checkoutUrl de cada item abaixo.
+ */
+const COMPLETO = {
+  nome: 'Meu Balanço Completo',
+  preco: 47,
+  precoLabel: 'R$ 47',
+  checkoutUrl: 'https://pay.cakto.com.br/3fnmyy9_1423854',
+};
+
+/**
  * A escada de produtos. `acessos` é o que a compra libera.
- * `checkoutUrl` é o link de pagamento da Hotmart — troque pelos seus quando
- * criar os produtos (ver RELATORIO.md, seção "O que configurar na Hotmart").
+ * `checkoutUrl` é o link de pagamento na Cakto.
+ *
+ * `ativo` diz se o produto está à venda (na vitrine). Com `ativo: false`, a aba
+ * dele some do app para quem não comprou; quem tem o acesso continua vendo e
+ * usando normalmente. Não mexe em acesso nem em segurança: só no que aparece.
  */
 export const PRODUTOS = {
   app_basico: {
-    nome: 'Meu Balanço',
-    preco: 27,
-    precoLabel: 'R$ 27',
-    chamada: 'Controle de entradas e saídas, recorrentes e relatórios.',
+    ...COMPLETO,
+    chamada: 'O app para controlar entradas, saídas e contas fixas, junto com o Raio-X da sua fatura.',
     acessos: [ACESSOS.APP_BASICO],
-    checkoutUrl: 'https://pay.hotmart.com/O106585271M?bid=1783113593135',
+    ativo: true,
   },
   raio_x: {
-    nome: 'Raio-X da Fatura',
-    preco: 37,
-    precoLabel: 'R$ 37',
-    chamada: 'Descubra em 2 minutos quanto a sua fatura esconde.',
+    ...COMPLETO,
+    chamada: 'O relatório completo da sua fatura, junto com o app para controlar o mês.',
     acessos: [ACESSOS.RAIO_X],
-    checkoutUrl: '', // ← cole aqui o link de checkout do Raio-X
+    ativo: true,
   },
   metodo: {
     nome: 'Método 30 dias',
@@ -44,6 +59,9 @@ export const PRODUTOS = {
     precoLabel: 'R$ 197',
     chamada: '4 semanas guiadas para sair do vermelho e montar sua reserva. Inclui o app.',
     acessos: [ACESSOS.METODO, ACESSOS.APP_BASICO],
+    // Fora da vitrine até o conteúdo das lições ser revisado (hoje é rascunho).
+    // Quem já tem o acesso continua vendo a aba normalmente.
+    ativo: false,
     checkoutUrl: '', // ← cole aqui o link de checkout do Método
   },
   diagnostico: {
@@ -52,6 +70,9 @@ export const PRODUTOS = {
     precoLabel: 'R$ 397',
     chamada: 'Uma análise completa da sua situação, feita com você.',
     acessos: [ACESSOS.DIAGNOSTICO],
+    // Fora da vitrine no lançamento: a escada começa com o Meu Balanço Completo.
+    // Para colocar à venda, troque para `true` e preencha o checkoutUrl.
+    ativo: false,
     checkoutUrl: '', // ← cole aqui o link de checkout do Diagnóstico
   },
 };

@@ -344,13 +344,16 @@ function montarTranca(r) {
       <div class="t">O relatório completo tem ${r.previa.itensNoRelatorioCompleto} itens detalhados</div>
       <div class="s">Você acabou de ver os totais. O relatório completo mostra
         <strong>quais</strong> assinaturas, <strong>quais</strong> parcelas e
-        <strong>quanto</strong> de cada encargo — com nome e valor de cada um.</div>
+        <strong>quanto</strong> de cada encargo — com nome e valor de cada um.
+        Junto vem o app Meu Balanço, para importar a fatura e acompanhar o mês.</div>
       ${temLink
         ? `<button class="btn btn-primario" id="btn-comprar-raiox" style="margin-top:4px;">
-             <i class="ti ti-lock-open"></i> Destravar por ${p.precoLabel}</button>`
+             <i class="ti ti-lock-open"></i> Destravar relatório + app por ${p.precoLabel}</button>
+           <div class="mini apagado">Pagamento único, acesso para sempre e 7 dias de garantia.
+             <a href="/completo/">Ver tudo o que vem junto</a>.</div>`
         : `<div class="mini apagado" style="margin-top:4px;">
              Link de compra ainda não configurado.<br>Preencha <code>checkoutUrl</code> em <code>js/config.js</code>.</div>`}
-      <div class="mini apagado">Já comprou? <a href="/">Entre na sua conta</a> e volte aqui.</div>
+      <div class="mini apagado">Já comprou? <a href="/">Entre com o e-mail da compra</a> e volte aqui.</div>
     </div>
   </div>`;
 }

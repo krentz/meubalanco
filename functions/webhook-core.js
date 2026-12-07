@@ -1,6 +1,10 @@
-// ── Núcleo do webhook da Hotmart ─────────────────────────────────────────────
+// ── Núcleo dos webhooks de venda (Hotmart e Cakto) ──────────────────────────
 // Separado de index.js para ser testável: recebe headers, corpo e um `db`, e
 // devolve { status, corpo, acao }. Sem nada de HTTP aqui dentro.
+//
+// Cada plataforma tem só a sua porta de entrada (validar o segredo e traduzir
+// o corpo): processarWebhook (Hotmart) e processarWebhookCakto (cakto.js faz a
+// tradução). As duas chamam aplicarEvento(), onde mora TODA a regra de acesso.
 //
 // PRINCÍPIO QUE GOVERNA ESTE ARQUIVO: as duas direções têm risco assimétrico.
 //   • Falhar ao LIBERAR  → cliente sem acesso. Ele reclama, você conserta.
@@ -11,6 +15,7 @@
 
 const crypto = require('crypto');
 const { ACESSOS, PRODUTOS, identificarProduto, classificarEvento } = require('./produtos');
+const { normalizarCakto } = require('./cakto');
 
 const COL_ENTITLEMENTS = 'entitlements';
 const COL_EVENTOS = 'webhook_eventos';
@@ -150,13 +155,56 @@ async function processarWebhook(req, { db, hottokEsperado, agora = () => new Dat
     return { status: 401, corpo: 'Unauthorized', acao: 'token-invalido' };
   }
 
-  // 2. Interpretação.
+  // 2. Interpretação: formato da Hotmart → evento interno.
   const evento = extrairEvento(body);
-  const email = extrairEmail(body);
   const { id: idEvento, origem: origemId } = extrairIdEvento(body);
   const { produtoId, ofertaCodigo, transacao } = extrairProdutoOferta(body);
-  const timestampEvento = extrairTimestampEvento(body);
-  const classe = classificarEvento(evento);
+  return aplicarEvento({
+    evento,
+    classe: classificarEvento(evento),
+    email: extrairEmail(body),
+    idEvento, origemId, produtoId, ofertaCodigo, transacao,
+    timestampEvento: extrairTimestampEvento(body),
+    produto: identificarProduto({ produtoId, ofertaCodigo }),
+  }, { db, agora, FieldValue });
+}
+
+/**
+ * Processa um webhook da Cakto.
+ *
+ * A Cakto manda o segredo no corpo (`secret`). Sem segredo configurado no
+ * servidor, recusa tudo — o webhook nunca abre sozinho.
+ *
+ * @param {object} req   { body }
+ * @param {object} deps  { db, segredoEsperado, agora, FieldValue }
+ */
+async function processarWebhookCakto(req, { db, segredoEsperado, agora = () => new Date(), FieldValue }) {
+  const { body = {} } = req || {};
+
+  if (!segredoEsperado) {
+    return { status: 500, corpo: 'Webhook sem CAKTO_WEBHOOK_SECRET configurado.', acao: 'erro-config' };
+  }
+  const recebido = body && typeof body.secret === 'string' ? body.secret : null;
+  if (!recebido || !tokensIguais(recebido, segredoEsperado)) {
+    return { status: 401, corpo: 'Unauthorized', acao: 'token-invalido' };
+  }
+
+  return aplicarEvento(normalizarCakto(body), { db, agora, FieldValue });
+}
+
+/**
+ * Aplica um evento JÁ INTERPRETADO, venha da Hotmart ou da Cakto.
+ *
+ * @param {object} ev { evento, classe ('liberar'|'revogar'|'ignorar'|'desconhecido'),
+ *   email, idEvento, origemId, produtoId, ofertaCodigo, transacao,
+ *   timestampEvento, produto (item de PRODUTOS ou null) }
+ * @param {object} deps { db, agora, FieldValue }
+ */
+async function aplicarEvento(ev, { db, agora = () => new Date(), FieldValue }) {
+  const {
+    evento, classe, email, idEvento, origemId,
+    produtoId, ofertaCodigo, transacao, timestampEvento,
+  } = ev;
 
   if (classe === 'ignorar') {
     return { status: 200, corpo: 'OK (evento sem efeito em acesso)', acao: 'ignorado', evento };
@@ -164,7 +212,7 @@ async function processarWebhook(req, { db, hottokEsperado, agora = () => new Dat
 
   if (classe === 'desconhecido') {
     // 200 para não entrar em loop de reenvio infinito — MAS registra pendência.
-    // A lista de eventos é fixa e a Hotmart pode criar nomes novos; se um deles
+    // A lista de eventos é fixa e a plataforma pode criar nomes novos; se um deles
     // for de cancelamento, engolir calado significa acesso pago mantido.
     await registrarPendencia(db, FieldValue, agora, {
       motivo: 'evento-nao-mapeado', evento, email, transacao, produtoId, ofertaCodigo, idEvento,
@@ -177,7 +225,7 @@ async function processarWebhook(req, { db, hottokEsperado, agora = () => new Dat
   }
 
   const liberar = classe === 'liberar';
-  let produto = identificarProduto({ produtoId, ofertaCodigo });
+  let produto = ev.produto || null;
 
   // 3. Produto desconhecido: as duas direções recebem tratamento diferente.
   if (!produto) {
@@ -195,7 +243,8 @@ async function processarWebhook(req, { db, hottokEsperado, agora = () => new Dat
 
     // REVOGAÇÃO sem produto reconhecido. Devolver 200 aqui deixaria o
     // reembolsado com acesso e a Hotmart nunca reenviaria. Tenta resolver pela
-    // transação e, se não der, devolve erro para ser reenviado.
+    // transação e, se não der, devolve erro para ser reenviado (a Hotmart
+    // reenvia; a Cakto não, e aí a pendência registrada é o que avisa).
     const porTransacao = await resolverPorTransacao(db, transacao);
     if (!porTransacao) {
       await registrarPendencia(db, FieldValue, agora, {
@@ -349,7 +398,8 @@ async function registrarPendencia(db, FieldValue, agora, dados) {
 }
 
 module.exports = {
-  processarWebhook, recalcularAcessos, tokensIguais, chaveEvento,
+  processarWebhook, processarWebhookCakto, aplicarEvento,
+  recalcularAcessos, tokensIguais, chaveEvento,
   extrairEmail, extrairEvento, extrairIdEvento, extrairProdutoOferta, extrairHottok,
   extrairTimestampEvento,
   COL_ENTITLEMENTS, COL_EVENTOS, COL_TRANSACOES, COL_PENDENCIAS,

@@ -6,6 +6,7 @@
 
 import { PRODUTOS, ACESSOS } from './config.js';
 import { escaparHtml } from './lib/html.js';
+import { abaVisivel } from './lib/entitlements.js';
 
 const el = (id) => document.getElementById(id);
 let viewAtual = 'balanco';
@@ -59,11 +60,30 @@ export function telaDeVenda(chaveProduto, { icone = 'ti-lock', textoExtra = '' }
     </div>`;
 }
 
+// ── Vitrine: abas de produto fora de venda ──────────────────────────────────
+// Produto com `ativo: false` no config tem a aba escondida para quem não
+// comprou. Quem tem o acesso continua vendo. Começa escondida já no carregamento
+// para não piscar antes de os acessos chegarem.
+const ABAS_DE_PRODUTO = { 'nav-metodo': 'metodo', 'nav-diagnostico': 'diagnostico' };
+
+function aplicarVitrine(acessos = {}) {
+  for (const [idBotao, chave] of Object.entries(ABAS_DE_PRODUTO)) {
+    const botao = el(idBotao);
+    if (!botao) continue;
+    const visivel = abaVisivel(PRODUTOS[chave], acessos[chave] === true);
+    botao.classList.toggle('oculto', !visivel);
+    if (!visivel && viewAtual === chave) abrirView('balanco');
+  }
+}
+
+aplicarVitrine(window.MB_ACESSOS || {});
+
 // ── Reage aos acessos ───────────────────────────────────────────────────────
 // A aba do Raio-X aparece sempre (é a porta de entrada, e a página é pública).
 // A do admin só para admin.
 window.addEventListener('mb:acessos', (e) => {
-  const { admin } = e.detail || {};
+  const { admin, acessos } = e.detail || {};
+  aplicarVitrine(acessos || {});
   if (admin && !el('nav-admin')) {
     const b = document.createElement('button');
     b.id = 'nav-admin';

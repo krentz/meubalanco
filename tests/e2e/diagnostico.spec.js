@@ -4,6 +4,7 @@ import {
   criarUsuario, entrarNoApp, emailUnico, SENHA, auth, concederAcesso,
   EMAIL_ADMIN, fecharApp,
 } from './helpers.js';
+import { PRODUTOS } from '../../js/config.js';
 
 test.afterAll(fecharApp);
 
@@ -41,12 +42,27 @@ async function adicionarDivida(page, { nome, saldo, juros, parcela }) {
 }
 
 test.describe('acesso ao Diagnóstico', () => {
-  test('quem não comprou vê o convite', async ({ page }) => {
+  // Segue o js/config.js: à venda → a aba vira convite; fora da vitrine
+  // (`ativo: false`) → a aba nem aparece para quem não comprou.
+  test('quem não comprou vê o convite, ou nem vê a aba se está fora da vitrine', async ({ page }) => {
     const { email } = await criarUsuario({ acessos: ['app_basico'] });
     await entrarNoApp(page, email);
-    await abrirDiagnostico(page);
-    await expect(page.locator('#view-diagnostico .venda')).toBeVisible();
+    if (PRODUTOS.diagnostico.ativo === false) {
+      await expect(page.locator('#nav-diagnostico')).toBeHidden();
+      // A aba do Método segue a mesma regra de vitrine.
+      if (PRODUTOS.metodo.ativo === false) await expect(page.locator('#nav-metodo')).toBeHidden();
+      else await expect(page.locator('#nav-metodo')).toBeVisible();
+    } else {
+      await abrirDiagnostico(page);
+      await expect(page.locator('#view-diagnostico .venda')).toBeVisible();
+    }
     await expect(page.locator('#diag-form')).toHaveCount(0);
+  });
+
+  test('quem comprou vê a aba, mesmo com o Diagnóstico fora da vitrine', async ({ page }) => {
+    const { email } = await criarUsuario({ acessos: ['app_basico', 'diagnostico'] });
+    await entrarNoApp(page, email);
+    await expect(page.locator('#nav-diagnostico')).toBeVisible();
   });
 
   test('quem comprou vê o questionário', async ({ page }) => {

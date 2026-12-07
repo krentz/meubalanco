@@ -2,8 +2,43 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   ACESSOS, vazio, nenhumAcesso, normalizar, decidirAcesso, buscarAcessos,
-  lerCache, gravarCache, limparCache,
+  lerCache, gravarCache, limparCache, abaVisivel,
 } from '../../js/lib/entitlements.js';
+import { PRODUTOS } from '../../js/config.js';
+
+describe('abaVisivel (vitrine)', () => {
+  it('produto à venda: aparece para quem não comprou (vira convite)', () => {
+    expect(abaVisivel({ ativo: true }, false)).toBe(true);
+  });
+
+  it('produto sem a chave ativo conta como à venda', () => {
+    expect(abaVisivel({}, false)).toBe(true);
+  });
+
+  it('produto fora da vitrine: some para quem não comprou', () => {
+    expect(abaVisivel({ ativo: false }, false)).toBe(false);
+  });
+
+  it('produto fora da vitrine: quem comprou continua vendo', () => {
+    expect(abaVisivel({ ativo: false }, true)).toBe(true);
+  });
+
+  it('produto inexistente só aparece com acesso', () => {
+    expect(abaVisivel(undefined, false)).toBe(false);
+    expect(abaVisivel(undefined, true)).toBe(true);
+  });
+
+  it('só true literal conta como acesso', () => {
+    expect(abaVisivel({ ativo: false }, 'true')).toBe(false);
+    expect(abaVisivel({ ativo: false }, 1)).toBe(false);
+  });
+
+  it('todo produto do config declara `ativo` como booleano', () => {
+    for (const [chave, p] of Object.entries(PRODUTOS)) {
+      expect(typeof p.ativo, chave).toBe('boolean');
+    }
+  });
+});
 
 describe('normalizar', () => {
   it('devolve os quatro booleanos sempre', () => {

@@ -1,6 +1,7 @@
 // Método 30 dias: desbloqueio progressivo, progresso, cálculos e sincronização.
 import { test, expect } from '@playwright/test';
 import { criarUsuario, entrarNoApp, lancar, fecharApp } from './helpers.js';
+import { PRODUTOS } from '../../js/config.js';
 
 test.afterAll(fecharApp);
 
@@ -23,12 +24,16 @@ async function concluirSemana(page, numero) {
 }
 
 test.describe('acesso ao Método', () => {
-  test('quem não comprou vê o convite, não o conteúdo', async ({ page }) => {
+  test('quem não comprou vê o convite (ou nem vê a aba, fora da vitrine), nunca o conteúdo', async ({ page }) => {
     const { email } = await criarUsuario({ acessos: ['app_basico'] });
     await entrarNoApp(page, email);
-    await abrirMetodo(page);
-    await expect(page.locator('#view-metodo .venda')).toBeVisible();
-    await expect(page.locator('#view-metodo')).toContainText('Método 30 dias');
+    if (PRODUTOS.metodo.ativo === false) {
+      await expect(page.locator('#nav-metodo')).toBeHidden();
+    } else {
+      await abrirMetodo(page);
+      await expect(page.locator('#view-metodo .venda')).toBeVisible();
+      await expect(page.locator('#view-metodo')).toContainText('Método 30 dias');
+    }
     await expect(page.locator('.semanas')).toHaveCount(0);
   });
 

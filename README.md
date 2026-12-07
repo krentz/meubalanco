@@ -186,12 +186,14 @@ Mesma estrutura, com `id` em vez de `recorrente_id`. Serve como modelo para inje
 | `diagnostico` | Diagnóstico (R$ 397) | Questionário e PDF |
 
 A fonte da verdade é `entitlements/{email}` no Firestore, gravada **somente**
-pela Cloud Function do webhook da Hotmart. As Security Rules conferem o acesso
+pelas Cloud Functions dos webhooks (`caktoWebhook`, que vende hoje, e
+`hotmartWebhook`, legado). As Security Rules conferem o acesso
 no servidor, por recurso — ver [SEGURANCA.md](SEGURANCA.md).
 
 **Onde configurar:**
 - Preços, links de checkout, Pixel, App Check, agendamento → [js/config.js](js/config.js)
-- Produto da Hotmart → acesso liberado → [functions/produtos.js](functions/produtos.js)
+- Produto vendido (Cakto ou Hotmart) → acesso liberado → [functions/produtos.js](functions/produtos.js)
+- Página de vendas do Meu Balanço Completo → [completo/index.html](completo/index.html)
 
 ---
 

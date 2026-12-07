@@ -107,6 +107,19 @@ export async function buscarAcessos({ firestore, email }) {
   return { acessos: vazio(), erro: false };
 }
 
+/**
+ * A aba de um produto aparece se ele está à venda (`ativo` diferente de false)
+ * ou se a pessoa já tem o acesso — quem comprou nunca perde a aba porque o
+ * produto saiu da vitrine.
+ *
+ * @param {object|undefined} produto  item de PRODUTOS (js/config.js)
+ * @param {boolean} temAcesso
+ */
+export function abaVisivel(produto, temAcesso) {
+  if (temAcesso === true) return true;
+  return !!produto && produto.ativo !== false;
+}
+
 /** Rótulos para a interface. */
 export const ROTULOS = {
   app_basico: 'Meu Balanço',

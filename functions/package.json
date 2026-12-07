@@ -1,6 +1,6 @@
 {
   "name": "functions",
-  "description": "Cloud Functions do Meu Balanço (webhook Hotmart)",
+  "description": "Cloud Functions do Meu Balanço (webhooks Cakto e Hotmart)",
   "engines": {
     "node": "22"
   },

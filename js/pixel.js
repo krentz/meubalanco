@@ -3,6 +3,11 @@
 // evento é disparado: o script do Facebook nem entra na página. Isso evita
 // rastreamento acidental e mantém a página do Raio-X limpa, o que importa
 // porque a promessa de venda é justamente "seu arquivo não sai do aparelho".
+//
+// Além do ID, a página precisa pedir o Pixel com <html data-pixel="on">. Só as
+// páginas de venda (/completo/, /desafio-2027/, /oferta-especial/) fazem isso,
+// e só elas têm na CSP (firebase.json) os domínios do Facebook. O app e o
+// Raio-X ficam sem Pixel mesmo com o ID preenchido.
 
 import { PIXEL } from './config.js';
 
@@ -12,6 +17,7 @@ export function iniciarPixel() {
   if (ligado) return true;
   const id = String(PIXEL.id || '').trim();
   if (!id) return false; // desligado: é o estado padrão
+  if (document.documentElement.dataset.pixel !== 'on') return false; // página sem Pixel
 
   /* eslint-disable */
   (function (f, b, e, v, n, t, s) {
