@@ -93,7 +93,7 @@ export const AGENDAMENTO = {
  * do Facebook nem é carregado — nada de rastreamento acidental.
  */
 export const PIXEL = {
-  id: '',
+  id: '29162368853464268', // Conjunto de dados "Meu Balanço" no Gerenciador de Eventos da Meta
   eventos: { pageView: 'PageView', verConteudo: 'ViewContent', iniciarCheckout: 'InitiateCheckout' },
 };
 

@@ -1,4 +1,4 @@
-const CACHE = 'meubalanco-v12';
+const CACHE = 'meubalanco-v13';
 
 // Casca do app, pré-cacheada na instalação.
 const ASSETS = [
@@ -72,12 +72,26 @@ self.addEventListener('activate', e => {
 //    cai pro cache quando offline.
 //  - origem externa (CDN: Firebase, fontes, ícones, SheetJS): cache-first com
 //    cache em runtime → depois do primeiro carregamento online, funciona offline.
+// CDNs que o app usa e que valem cache para funcionar offline. Qualquer outra
+// origem (Cakto, Facebook, APIs do Firestore/Auth) passa direto pelo navegador:
+// o service worker não intercepta. Antes ele interceptava tudo, e as buscas
+// feitas pelo service worker obedecem à CSP do próprio service-worker.js; por
+// isso o script de upsell da Cakto e o Pixel falhavam para quem já tinha o app
+// instalado. A CSP do service-worker.js está no firebase.json e libera só estes.
+const CDN_CACHEAVEIS = new Set([
+  'www.gstatic.com',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com',
+  'cdn.jsdelivr.net',
+]);
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
+  if (!sameOrigin && !CDN_CACHEAVEIS.has(url.hostname)) return;
   const isNavigation = req.mode === 'navigate' ||
     (req.headers.get('accept') || '').includes('text/html');
 
