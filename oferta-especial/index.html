@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-pixel="on">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seu Desafio 2027 está garantido · Oferta do Meu Balanço</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<style>
+  body{line-height:1.55;}
+  .wrap{max-width:620px;}
+  p{color:var(--text2);}
+  p strong{color:var(--text);font-weight:500;}
+
+  /* Confirmação da compra: a pessoa acabou de pagar e precisa saber disso primeiro. */
+  .confirmado{display:flex;gap:10px;align-items:flex-start;background:var(--green-bg);border:1px solid var(--green-border);
+    border-radius:var(--r-md);padding:12px 14px;margin-bottom:28px;font-size:14px;}
+  .confirmado i{color:var(--green);font-size:20px;line-height:1.2;}
+  .confirmado b{display:block;color:var(--text);font-weight:600;}
+  .confirmado span{color:var(--text2);}
+
+  h1{font-size:26px;line-height:1.2;margin-bottom:12px;}
+  @media(min-width:520px){h1{font-size:32px;}}
+  .lede{font-size:16px;margin-bottom:26px;}
+
+  /* O exemplo: a fatura que paga semanas do Desafio. É o único momento visual forte da página. */
+  .exemplo{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 16px 14px;margin-bottom:28px;}
+  .exemplo .rot{font-size:12px;color:var(--text3);margin-bottom:10px;}
+  .lanc{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:14px;}
+  .lanc:first-of-type{border-top:0;}
+  .lanc span:first-child{color:var(--text);}
+  .lanc .tipo{display:block;font-size:12px;color:var(--amber);}
+  .lanc .valor{color:var(--red);white-space:nowrap;}
+  .soma{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:10px;padding-top:12px;
+    border-top:1px dashed var(--border2);}
+  .soma b{font-family:var(--mono);font-size:22px;color:var(--text);font-weight:500;}
+  .soma span{font-size:13px;color:var(--text2);}
+  .semanas{margin-top:12px;font-size:14px;color:var(--text);}
+  .semanas strong{color:var(--green);font-weight:600;}
+
+  h2{font-size:17px;margin:0 0 12px;display:block;}
+  ul.inclui{list-style:none;margin-bottom:28px;}
+  ul.inclui li{display:flex;gap:10px;padding:7px 0;font-size:15px;color:var(--text);}
+  ul.inclui li i{color:var(--green);font-size:18px;line-height:1.4;}
+  ul.inclui li small{display:block;color:var(--text2);font-size:13px;}
+
+  .oferta{background:var(--bg2);border:1px solid var(--green-border);border-radius:var(--r-xl);padding:20px 18px;text-align:center;}
+  .preco{display:flex;justify-content:center;align-items:baseline;gap:10px;margin-bottom:4px;}
+  .preco s{color:var(--text3);font-size:16px;}
+  .preco b{font-size:34px;font-weight:700;color:var(--text);letter-spacing:-.02em;}
+  .preco-nota{font-size:13px;color:var(--text2);margin-bottom:16px;}
+  .botoes{min-height:56px;}
+  .garantia{font-size:13px;color:var(--text2);margin-top:14px;}
+  /* Botões da Cakto (web components): o estilo entra pelo ::part(button). */
+  cakto-upsell-accept::part(button){background-color:var(--green);color:#fff;font-family:var(--font);font-weight:600;
+    font-size:16px;border-radius:var(--r-md);width:100%;}
+  cakto-upsell-reject::part(button){background:none;color:var(--text2);font-family:var(--font);font-size:14px;
+    text-decoration:underline;}
+
+  footer{margin-top:44px;font-size:12px;color:var(--text3);line-height:1.6;}
+  footer p{color:var(--text3);}
+  footer a{color:var(--text2);}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <div class="confirmado" role="status">
+    <i class="ti ti-circle-check" aria-hidden="true"></i>
+    <div><b>Compra do Desafio 2027 confirmada</b>
+      <span>O acesso à planilha e ao guia chega no seu e-mail. Antes, uma oferta que só aparece aqui.</span></div>
+  </div>
+
+  <h1>Ache na sua fatura o dinheiro das primeiras semanas do Desafio.</h1>
+  <p class="lede">O <strong>Raio-X da Fatura</strong> lê a fatura do cartão ou o extrato e lista as assinaturas esquecidas,
+    as parcelas e os juros, com nome e valor. O que você cortar já vira o depósito da semana. Depois, o
+    <strong>app Meu Balanço</strong> controla o mês para o dinheiro do Desafio não sumir no caminho.</p>
+
+  <div class="exemplo" aria-label="Exemplo de resultado do Raio-X">
+    <p class="rot">Exemplo de fatura</p>
+    <div class="lanc"><span>Streaming que ninguém assiste<span class="tipo">assinatura</span></span><span class="valor">R$ 39,90/mês</span></div>
+    <div class="lanc"><span>Seguro do cartão<span class="tipo">cobrança que se repete</span></span><span class="valor">R$ 12,90/mês</span></div>
+    <div class="lanc"><span>App de música duplicado<span class="tipo">assinatura</span></span><span class="valor">R$ 24,90/mês</span></div>
+    <div class="soma"><span>Cortando os três</span><b>R$ 932,40/ano</b></div>
+    <p class="semanas">No Desafio de R$ 3.600, isso paga <strong>13 semanas</strong>.</p>
+  </div>
+
+  <h2>O que vem no Meu Balanço Completo</h2>
+  <ul class="inclui">
+    <li><i class="ti ti-file-search" aria-hidden="true"></i><span>Raio-X da Fatura<small>Assinaturas, parcelas, juros e tarifas, com o total por mês e por ano.</small></span></li>
+    <li><i class="ti ti-device-mobile" aria-hidden="true"></i><span>App Meu Balanço<small>Entradas, saídas e contas fixas, com o saldo do mês na hora. Funciona no celular.</small></span></li>
+    <li><i class="ti ti-lock" aria-hidden="true"></i><span>Seu arquivo não sai do seu aparelho<small>A leitura da fatura acontece no seu celular ou computador.</small></span></li>
+  </ul>
+
+  <div class="oferta">
+    <div class="preco"><s>R$ 47</s><b>R$ 37</b></div>
+    <p class="preco-nota">Pagamento único, sem mensalidade. Esse preço é só para quem comprou o Desafio.</p>
+
+    <div class="botoes">
+      <!-- Botões gerados pela Cakto (Gerador de Upsell: Desafio 2027 → Meu Balanço Completo, oferta cfoh852, R$ 37).
+           Aceitar cobra a oferta em 1 clique; aceitar e recusar levam para a área de membros. -->
+      <cakto-upsell-buttons>
+        <cakto-upsell-accept
+          bg-color="#1D9E75"
+          text-color="#ffffff"
+          upsell-accept-url="members_area"
+          offer-id="cfoh852"
+          app-base-url="https://app.cakto.com.br"
+          offer-type="upsell"
+          upsell-reject-url="members_area"
+        >
+          Sim, quero o Meu Balanço por R$ 37
+        </cakto-upsell-accept>
+        <cakto-upsell-reject
+          upsell-reject-url="members_area"
+        >
+          Não, obrigado. Quero só o Desafio
+        </cakto-upsell-reject>
+      </cakto-upsell-buttons>
+      <script type="text/javascript" src="https://caktoscripts.nyc3.cdn.digitaloceanspaces.com/upsell.js"></script>
+    </div>
+
+    <p class="garantia">Garantia de 7 dias. No app, entre com o mesmo e-mail da compra.</p>
+  </div>
+
+  <footer>
+    <p>Meu Balanço. Conteúdo educativo, sem promessa de resultado.</p>
+    <p>Vendido por Rafael Krentz, CPF 005.813.150-73. Endereço: Rua Dário Totta, 215, Teresópolis, Porto Alegre/RS,
+      CEP 90840-290. Contato: <a class="js-suporte" href="mailto:krentz.rafael@gmail.com"><span class="js-suporte-email">krentz.rafael@gmail.com</span></a>.
+      Pagamento processado pela Cakto.</p>
+  </footer>
+</main>
+
+<script type="module">
+  import { SUPORTE } from '/js/config.js';
+  import { pageView, verConteudo } from '/js/pixel.js';
+  if (SUPORTE && SUPORTE.email) {
+    document.querySelectorAll('.js-suporte').forEach(a => { a.href = 'mailto:' + SUPORTE.email; });
+    document.querySelectorAll('.js-suporte-email').forEach(e => { e.textContent = SUPORTE.email; });
+  }
+  pageView();
+  verConteudo({ content_name: 'upsell-completo', value: 37, currency: 'BRL' });
+</script>
+</body>
+</html>
