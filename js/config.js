@@ -107,7 +107,7 @@ export const APP_CHECK = { recaptchaSiteKey: '' };
 /** Quem enxerga a área administrativa. Precisa bater com o allowlist das Firestore Rules. */
 export const ADMINS = ['krentz.rafael@gmail.com'];
 
-export const SUPORTE = { email: 'krentz.rafael@gmail.com' };
+export const SUPORTE = { email: 'suporte.meubalanco@gmail.com' };
 
 /** Parâmetros dos cálculos do Método (ajustáveis sem mexer na lógica). */
 export const PARAMETROS = {
