@@ -43,6 +43,18 @@ const accessBuy = el('btn-access-buy');
 const accessReload = el('btn-access-reload');
 const accessFoot = el('access-foot');
 
+// "Já concluí — recarregar": antes de recarregar, atualiza o usuário e o token.
+// Sem isso, quem acabou de confirmar o e-mail voltava com o token antigo.
+// (Substitui o onclick do HTML, que fica só como reserva se este módulo falhar.)
+if (accessReload) accessReload.onclick = async () => {
+  accessReload.disabled = true;
+  try {
+    const u = auth.currentUser;
+    if (u) { await u.reload(); await u.getIdToken(true); }
+  } catch (e) { /* sem rede: recarrega mesmo assim */ }
+  location.reload();
+};
+
 const showErr = (msg) => { if (errBox) { errBox.textContent = msg; errBox.style.display = 'block'; } };
 const clearErr = () => { if (errBox) { errBox.textContent = ''; errBox.style.display = 'none'; } };
 
@@ -125,7 +137,8 @@ function mostrarTelaAcesso(estado, user) {
       'Depois disso o app funciona offline normalmente.';
     mostrar(accessBuy, false);
     mostrar(accessReload, true);
-    if (accessFoot) accessFoot.textContent = 'Conecte-se e toque em recarregar.';
+    if (accessFoot) accessFoot.textContent = 'Está com internet e a tela continua? Feche o app (ou a aba do navegador), ' +
+      `abra de novo e entre com o mesmo e-mail. Se não resolver, fale com o suporte: ${SUPORTE.email}`;
 
   } else { // 'sem-compra'
     if (accessIcon) accessIcon.className = 'ti ti-lock';
