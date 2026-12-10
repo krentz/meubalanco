@@ -95,7 +95,9 @@ export async function buscarAcessos({ firestore, email }) {
     const doc = await firestore.collection('entitlements').doc(id).get();
     if (doc.exists) return { acessos: normalizar(doc.data()), erro: false };
   } catch (e) {
-    return { acessos: vazio(), erro: true };
+    // `codigo` separa recusa das Rules ('permission-denied') de falta de rede:
+    // quem chama pode renovar o token e tentar de novo.
+    return { acessos: vazio(), erro: true, codigo: (e && e.code) || null };
   }
 
   // Sem doc novo: tenta o legado antes de dizer "não comprou".

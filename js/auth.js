@@ -68,7 +68,25 @@ async function avaliarAcesso(user) {
     return { ...decidirAcesso({ emailVerificado, acessos: todosOsAcessos() }), admin: true };
   }
 
-  const { acessos, erro } = await buscarAcessos({ firestore: db, email });
+  // Logo depois de confirmar o e-mail, o usuário já aparece como verificado,
+  // mas o token que vai para o Firestore ainda é o de antes (email_verified =
+  // false) e vale por até 1 hora. As Rules recusam a leitura e a tela mostrava
+  // "Sem conexão". Renova o token antes de consultar.
+  if (souPassword && emailVerificado) {
+    try {
+      const t = await user.getIdTokenResult();
+      if (t.claims.email_verified !== true) await user.getIdToken(true);
+    } catch (e) { /* sem rede: segue, e a decisão cai no cache ou em 'offline' */ }
+  }
+
+  let { acessos, erro, codigo } = await buscarAcessos({ firestore: db, email });
+  // Recusa das Rules com token velho: renova e tenta uma vez mais.
+  if (erro && codigo === 'permission-denied') {
+    try {
+      await user.getIdToken(true);
+      ({ acessos, erro, codigo } = await buscarAcessos({ firestore: db, email }));
+    } catch (e) { /* mantém o resultado anterior */ }
+  }
   const decisao = decidirAcesso({ emailVerificado, acessos, erro, cache: lerCache(email) });
   if (decisao.estado === 'ok' && decisao.origem === 'nuvem') gravarCache(email, decisao.acessos);
   return { ...decisao, admin: false };

@@ -214,6 +214,16 @@ describe('buscarAcessos', () => {
     expect(r.erro).toBe(true);
   });
 
+  it('recusa das Rules devolve o código, para a tela renovar o token', async () => {
+    const recusa = Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
+    const r = await buscarAcessos({
+      firestore: firestoreFalso({ 'entitlements/e@x.test': recusa }),
+      email: 'e@x.test',
+    });
+    expect(r.erro).toBe(true);
+    expect(r.codigo).toBe('permission-denied');
+  });
+
   it('e-mail vazio não consulta nada', async () => {
     const r = await buscarAcessos({ firestore: firestoreFalso({}), email: '' });
     expect(r.acessos).toEqual(vazio());
