@@ -10,7 +10,7 @@
 import { gerarRaioX, fmtBR } from './lib/raiox.js';
 import { BANCOS_SUPORTADOS } from './lib/bancos.js';
 import { PRODUTOS, ACESSOS } from './config.js';
-import { normalizar as normalizarAcessos, vazio as acessosVazios } from './lib/entitlements.js';
+import { normalizar as normalizarAcessos, vazio as acessosVazios, abaVisivel } from './lib/entitlements.js';
 import { pageView, verConteudo, iniciarCheckout } from './pixel.js';
 import { escaparHtml as escapar } from './lib/html.js';
 
@@ -34,12 +34,34 @@ el('chips-bancos').innerHTML = [...BANCOS_SUPORTADOS, 'outros bancos']
       const unsub = firebase.auth().onAuthStateChanged(u => { unsub(); resolve(u); });
     });
     if (!user || !user.email) return;
+    mostrarBarraDoApp();
     const doc = await firebase.firestore().collection('entitlements').doc(user.email.toLowerCase()).get();
     if (doc.exists) acessos = normalizarAcessos(doc.data());
     document.body.setAttribute('data-acessos', Object.keys(acessos).filter(a => acessos[a]).join(' ') || 'nenhum');
+    aplicarVitrineDaBarra();
     if (relatorio) renderizar(); // já tinha relatório na tela: destrava
   } catch (e) { /* sem login, segue na prévia */ }
 })();
+
+// ── Barra de abas do app ─────────────────────────────────────────────────────
+// Logado, a pessoa veio do app: mostra a mesma barra de baixo, para ela voltar
+// ao Balanço (ou a outra aba) sem procurar o caminho. Sem login, a página
+// segue sendo a landing pública, só com o link "Ir para o app".
+function mostrarBarraDoApp() {
+  const nav = el('navbar');
+  if (!nav) return;
+  aplicarVitrineDaBarra();
+  nav.classList.remove('oculto');
+  document.body.classList.add('com-nav');
+}
+
+// Mesma regra do app: aba de produto fora de venda só aparece para quem comprou.
+function aplicarVitrineDaBarra() {
+  for (const [id, chave] of [['nav-metodo', 'metodo'], ['nav-diagnostico', 'diagnostico']]) {
+    const a = el(id);
+    if (a) a.classList.toggle('oculto', !abaVisivel(PRODUTOS[chave], acessos[chave] === true));
+  }
+}
 
 pageView();
 

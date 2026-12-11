@@ -92,3 +92,24 @@ window.addEventListener('mb:acessos', (e) => {
     el('navbar').appendChild(b);
   }
 });
+
+// ── Abrir uma aba pelo endereço ─────────────────────────────────────────────
+// A barra da página do Raio-X (/raio-x/) volta para cá com ?aba=metodo,
+// ?aba=diagnostico ou ?abrir=importar. Depois de abrir, limpa o endereço para
+// um recarregar não repetir a ação.
+(function abrirPeloEndereco() {
+  const params = new URLSearchParams(window.location.search);
+  const aba = params.get('aba');
+  const abrir = params.get('abrir');
+  if (!aba && !abrir) return;
+  window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+  if (aba && ['balanco', 'metodo', 'diagnostico'].includes(aba)) abrirView(aba);
+  if (abrir === 'importar') {
+    // A importação depende dos acessos: espera o login decidir.
+    window.addEventListener('mb:acessos', function abrirImportacao(e) {
+      if (!e.detail || !e.detail.user) return;
+      window.removeEventListener('mb:acessos', abrirImportacao);
+      if (window.mbAbrirImportacao) window.mbAbrirImportacao();
+    });
+  }
+})();

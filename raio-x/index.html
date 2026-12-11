@@ -91,6 +91,20 @@
   .carregando{text-align:center;padding:34px 18px;color:var(--text2);font-size:14px;}
   .carregando i{font-size:26px;display:block;margin-bottom:10px;animation:gira 1s linear infinite;}
   @keyframes gira{to{transform:rotate(360deg);}}
+
+  /* ── barra de abas do app: aparece só para quem está logado ── */
+  .navbar{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--bg2);
+    border-top:1px solid var(--border);display:flex;padding:6px 4px;
+    padding-bottom:calc(6px + env(safe-area-inset-bottom));}
+  .navbar.oculto{display:none;}
+  .navbar a{flex:1;color:var(--text3);font-family:var(--font);text-decoration:none;
+    font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:7px 2px;border-radius:var(--r-md);transition:color .15s;}
+  .navbar a i{font-size:21px;}
+  .navbar a.ativa{color:var(--green);}
+  .navbar a:hover:not(.ativa){color:var(--text2);}
+  .navbar a.oculto{display:none;}
+  body.com-nav .wrap{padding-bottom:96px;}
 </style>
 </head>
 <body>
@@ -222,6 +236,15 @@
     Não é recomendação de investimento.
   </div>
 </div>
+
+<!-- ── barra de abas do app (só com login; o raiox-ui.js mostra) ───────────── -->
+<nav class="navbar oculto" id="navbar" aria-label="Navegação do app">
+  <a href="/"><i class="ti ti-wallet" aria-hidden="true"></i> Balanço</a>
+  <a href="/?abrir=importar"><i class="ti ti-file-import" aria-hidden="true"></i> Importar</a>
+  <a href="/?aba=metodo" id="nav-metodo"><i class="ti ti-calendar-check" aria-hidden="true"></i> Método</a>
+  <a href="/?aba=diagnostico" id="nav-diagnostico"><i class="ti ti-stethoscope" aria-hidden="true"></i> Diagnóstico</a>
+  <a href="/raio-x/" class="ativa" aria-current="page"><i class="ti ti-radar-2" aria-hidden="true"></i> Raio-X</a>
+</nav>
 
 <script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-auth-compat.js"></script>
