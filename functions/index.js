@@ -3,57 +3,25 @@
 // a casca: receber a requisição, chamar o núcleo, responder e registrar o log.
 //
 // Os segredos não ficam no código:
-//   firebase functions:secrets:set CAKTO_WEBHOOK_SECRET   (Cakto — a que vende hoje)
-//   firebase functions:secrets:set HOTMART_HOTTOK         (Hotmart — legado)
+//   firebase functions:secrets:set CAKTO_WEBHOOK_SECRET
+//
+// A Hotmart foi desligada em 11/12/2026: o webhook dela saiu daqui e do painel.
+// O leitor do formato Hotmart (processarWebhook) continua em webhook-core.js só
+// porque os testes de emulador usam ele para exercitar o núcleo compartilhado.
 
 const { onRequest, onCall } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
 
-const { processarWebhook, processarWebhookCakto, COL_ENTITLEMENTS } = require('./webhook-core');
+const { processarWebhookCakto, COL_ENTITLEMENTS } = require('./webhook-core');
 const { ACESSOS } = require('./produtos');
 
 admin.initializeApp();
 const db = admin.firestore();
 
-const HOTMART_HOTTOK = defineSecret('HOTMART_HOTTOK');
 const CAKTO_WEBHOOK_SECRET = defineSecret('CAKTO_WEBHOOK_SECRET');
 const REGIAO = 'southamerica-east1';
-
-exports.hotmartWebhook = onRequest(
-  { secrets: [HOTMART_HOTTOK], region: REGIAO, cors: false, maxInstances: 10 },
-  async (req, res) => {
-    if (req.method !== 'POST') {
-      res.status(405).send('Method Not Allowed');
-      return;
-    }
-
-    let r;
-    try {
-      r = await processarWebhook(
-        // `query` não é repassada de propósito: o hottok deixou de ser aceito
-        // por query string, porque a URL completa vai para os logs do Cloud Run.
-        { headers: req.headers, body: req.body },
-        {
-          db,
-          hottokEsperado: HOTMART_HOTTOK.value(),
-          FieldValue: admin.firestore.FieldValue,
-        }
-      );
-    } catch (e) {
-      // 500 de propósito: a Hotmart reenvia, e a idempotência cuida de repetição.
-      logger.error('Webhook falhou.', { erro: e && e.message });
-      res.status(500).send('Internal Error');
-      return;
-    }
-
-    // Nunca logar o payload inteiro nem o token: o payload tem dados pessoais.
-    registrarResultado('Hotmart', r);
-
-    res.status(r.status).send(r.corpo);
-  }
-);
 
 // ── Webhook da Cakto ─────────────────────────────────────────────────────────
 // URL: https://southamerica-east1-meu-balanco-bbedd.cloudfunctions.net/caktoWebhook
