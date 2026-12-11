@@ -9,7 +9,7 @@
 
 import { gerarRaioX, fmtBR } from './lib/raiox.js';
 import { BANCOS_SUPORTADOS } from './lib/bancos.js';
-import { PRODUTOS, ACESSOS } from './config.js';
+import { PRODUTOS, ACESSOS, SUPORTE } from './config.js';
 import { normalizar as normalizarAcessos, vazio as acessosVazios, abaVisivel } from './lib/entitlements.js';
 import { pageView, verConteudo, iniciarCheckout } from './pixel.js';
 import { lerFaturaPDF } from './lib/fatura-pdf.js';
@@ -245,6 +245,8 @@ el('btn-mapa').addEventListener('click', () => {
 });
 
 // ── Renderização do resultado ────────────────────────────────────────────────
+const BANCOS_FEMININOS = new Set(['XP', 'Caixa']);
+
 function renderizar() {
   const r = relatorio;
   const p = r.previa;
@@ -256,8 +258,19 @@ function renderizar() {
 
   el('res-sub').textContent =
     `${p.transacoes} lançamentos` +
-    (p.banco ? ` do ${p.banco}` : '') +
+    (p.banco ? ` ${BANCOS_FEMININOS.has(p.banco) ? 'da' : 'do'} ${p.banco}` : '') +
     (p.periodo ? `, em ${p.periodo}.` : '.');
+
+  // Leitura de PDF é nova: pede retorno, sem pedir o arquivo.
+  const notaPdf = el('res-nota-pdf');
+  if (notaPdf) {
+    const ehPdf = r.resumo.formato === 'pdf';
+    notaPdf.textContent = ehPdf
+      ? `A leitura de PDF é nova. Faltou algum lançamento ou veio algum errado? Conte para a gente em ${SUPORTE.email}, ` +
+        'dizendo o banco e o que faltou. Não precisa mandar a fatura.'
+      : '';
+    notaPdf.classList.toggle('oculto', !ehPdf);
+  }
 
   el('res-anual').textContent = dinheiro(r.economia.anual);
   el('res-mensal').textContent = r.economia.temAchado
