@@ -92,6 +92,51 @@ describe('lerFaturaPDF (linhas)', () => {
     ]);
   });
 
+  it('Nubank: vencimento por extenso, parcela "- 10/12" e pagamento positivo que é crédito', () => {
+    const r = lerFaturaPDF([
+      'Data do vencimento: 21 AGO 2023',
+      'Total de compras, 14 JUL a 14 AGO 300,00',
+      'Nu Pagamentos S.A. - Instituição de Pagamento',
+      'Fechamento da próxima fatura  14 SET 2023',
+      'TRANSAÇÕES DE 14 JUL A 14 AGO VALORES EM R$',
+      '14 JUL Posto Exemplo*Combust - 10/12 50,00',
+      '02 AGO Loja Exemplo 250,00',
+      '20 JUL Pagamento em 20 JUL 400,00',
+      'FATURA 21 AGO 2023 EMISSÃO E ENVIO 14 AGO 2023',
+    ], { anoPadrao: 2026 });
+    expect(r.banco).toBe('Nubank');
+    expect(r.referencia).toBe('2023-08-13');
+    expect(r.transacoes.map(t => [t.data, t.valor])).toEqual([
+      ['2023-07-14', -50], ['2023-07-20', 400], ['2023-08-02', -250],
+    ]);
+  });
+
+  it('Inter: data com ano por extenso, "R$" antes do valor e "+ R$" como crédito', () => {
+    const r = lerFaturaPDF([
+      'CARTÃO 5100 ···· ···· 0000',
+      'DATA MOVIMENTAÇÃO VALOR',
+      '10 dez 2020 Pagamento On Line + R$ 100,00',
+      '06 dez 2020 Telefone Exemplo*Pacote R$ 99,90',
+      '30 dez 2020 Telefone Exemplo*Diaria R$ 0,99',
+      'Você não teve compras parceladas até o fechamento da fatura atual.',
+      'PAGAVEL EM QUALQUER BANCO, MESMO APOS O VENCIMENTO 15/01/2021',
+      'BANCO INTER S/A CNPJ: 00.000.000/0001-00',
+      '05/01/2021 00000000000 OUTROS',
+    ]);
+    expect(r.banco).toBe('Inter');
+    expect(r.referencia).toBe('2021-01-07');
+    expect(r.transacoes.map(t => [t.data, t.valor, t.descricao])).toEqual([
+      ['2020-12-06', -99.9, 'Telefone Exemplo*Pacote'],
+      ['2020-12-10', 100, 'Pagamento On Line'],
+      ['2020-12-30', -0.99, 'Telefone Exemplo*Diaria'],
+    ]);
+  });
+
+  it('"Pagamento de boleto" com o cartão continua sendo despesa', () => {
+    const r = lerFaturaPDF(['Vencimento 20/11/2026', '05/11/26  Pagamento de boleto  80,00']);
+    expect(r.transacoes[0].valor).toBe(-80);
+  });
+
   it('sem nenhum lançamento, devolve ok: false com mensagem', () => {
     const r = lerFaturaPDF(['Encargos da fatura', 'Juros de rotativo  16,99% ao mês']);
     expect(r.ok).toBe(false);

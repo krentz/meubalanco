@@ -21,8 +21,14 @@ const RE_INICIO = new RegExp(
 
 // Fim da linha: o valor em reais (com sinal e "R$" opcionais) e, se houver,
 // uma segunda coluna de valor (US$ na XP), que é ignorada.
+// "+ R$ 205,93" (Inter) marca crédito, como o "-" de outros bancos.
 const RE_FIM = new RegExp(
-  String.raw`^(.*?)\s+((?:-\s?)?(?:R\$\s*)?(?:-\s?)?${NUM}-?)(?:\s+(?:US\$\s*)?(?:-\s?)?${NUM})?\s*$`, 'i');
+  String.raw`^(.*?)\s+((?:[-+]\s?)?(?:R\$\s*)?(?:[-+]\s?)?${NUM}-?)(?:\s+(?:US\$\s*)?(?:-\s?)?${NUM})?\s*$`, 'i');
+
+// Lançamentos que entram como crédito mesmo vindo com valor positivo:
+// pagamento da fatura (Nubank lista "Pagamento em 20 JUL  567,39") e estorno.
+// "Pagamento de boleto" com o cartão é despesa, por isso fica de fora.
+const CREDITO = /^(pagamento(?!\s+de\s+boletos?)\b|pgto\s+(?:fatura|recebido)|estorno\b|cr[eé]dito\s+de\b|reembolso\b)/i;
 
 const NAO_E_LANCAMENTO = /^(sub)?total\b|^saldo\b|^valor (total|m[ií]nimo)|^pagamento (total|m[ií]nimo)|^limite\b/i;
 
@@ -51,8 +57,9 @@ export function lerFaturaPDF(linhas, { anoPadrao = null } = {}) {
     const descricao = limparDescricao(fim[1]);
     if (!pareceDescricao(descricao) || NAO_E_LANCAMENTO.test(descricao)) { ignoradas++; continue; }
 
-    const bruto = parseValor(fim[2]);
+    let bruto = parseValor(fim[2].replace('+', ''));
     if (bruto == null || bruto === 0) { ignoradas++; continue; }
+    if (fim[2].includes('+') || CREDITO.test(descricao)) bruto = -Math.abs(bruto);
 
     const data = resolverData(ini[1], ref, anoPadrao);
     if (!data) { ignoradas++; continue; }
@@ -111,10 +118,13 @@ export function dataDeReferencia(texto) {
     const m = re.exec(texto);
     if (!m) return null;
     const trecho = texto.slice(m.index + m[0].length, m.index + m[0].length + 160);
-    const d = /(\d{2}\/\d{2}\/\d{4})/.exec(trecho);
+    // dd/mm/aaaa ou por extenso ("21 AGO 2023", Nubank)
+    const d = new RegExp(String.raw`(\d{2}\/\d{2}\/\d{4}|\d{1,2}\s+(?:${MESES})[A-ZÇ]*\.?\s+\d{4})`, 'i').exec(trecho);
     return d ? parseData(d[1]) : null;
   };
-  const fechamento = depoisDe(/fatura\s+fechada\s+em|data\s+(?:de|do)\s+fechamento|fechamento\s+(?:da\s+fatura|em)/i);
+  // Só rótulos que apontam para o fechamento DESTA fatura ("Próximo
+  // fechamento" e "até o fechamento da fatura" ficam de fora).
+  const fechamento = depoisDe(/fatura\s+fechada\s+em|data\s+(?:de|do)\s+fechamento|fechamento\s+em/i);
   if (fechamento) return fechamento;
   const venc = depoisDe(/vencimento/i);
   if (venc) {
