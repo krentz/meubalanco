@@ -325,8 +325,65 @@ const bloco = (icone, rot, val, sub) => `
     <div class="num-sub">${sub}</div>
   </div>`;
 
+// ── Lista de cortes ──────────────────────────────────────────────────────────
+// O que dá para cortar, item por item, com uma caixinha para marcar "vou
+// cortar" e a soma do que foi marcado. Só no relatório completo: o card de
+// compartilhar continua só com totais, sem nomes.
+const COMO_CORTAR = {
+  juros: 'Some pagando a fatura inteira.',
+  multa: 'Some pagando em dia.',
+  iof: 'Diminui sem compra internacional, saque e crédito parcelado.',
+  tarifa: 'Reveja o pacote de serviços com o banco.',
+  anuidade: 'Peça isenção ao banco: muitos dão.',
+  'seguro-embutido': 'Dá para cancelar no app do banco.',
+};
+
+function montarListaCortes(r) {
+  const meses = Math.max(1, r.resumo.qtdMeses || 1);
+  const itens = [
+    ...r.assinaturas.itens.map(i => ({
+      nome: i.estabelecimento, nota: 'Assinatura ou cobrança que se repete. Cancele se não usa.', mensal: i.valorMensal,
+    })),
+    ...r.encargos.grupos.map(g => ({
+      nome: g.rotulo, nota: COMO_CORTAR[g.grupo] || g.explicacao, mensal: Math.round(g.total / meses * 100) / 100,
+    })),
+  ].filter(i => i.mensal > 0);
+  if (!itens.length) return '';
+
+  return secao('ti-checklist', 'Sua lista de cortes',
+    `<p class="mini apagado" style="margin-bottom:6px;">Marque o que você vai cortar. Só você sabe o que usa.</p>` +
+    itens.map((i, n) => `
+      <label class="linha corte-item" for="corte-${n}">
+        <input type="checkbox" id="corte-${n}" class="corte-check" data-mensal="${i.mensal}">
+        <div class="linha-info">
+          <div class="linha-nome">${escapar(i.nome)}</div>
+          <div class="linha-meta">${escapar(i.nota)}</div>
+        </div>
+        <div class="linha-val">${dinheiro(i.mensal)}<small>${dinheiro(i.mensal * 12)}/ano</small></div>
+      </label>`).join(''),
+    `<span id="corte-total">Marque os itens para somar quanto você economiza.</span>` +
+    `<br>Parcelas não entram: a compra já foi feita. O que vale é não abrir novas.`);
+}
+
+function atualizarCortes() {
+  const marcados = [...document.querySelectorAll('.corte-check:checked')];
+  const mensal = marcados.reduce((s, c) => s + Number(c.dataset.mensal || 0), 0);
+  const alvo = el('corte-total');
+  if (!alvo) return;
+  alvo.innerHTML = marcados.length
+    ? `Cortando o que você marcou: <strong class="verde">${dinheiro(mensal)}/mês</strong>, ` +
+      `<strong class="verde">${dinheiro(mensal * 12)} por ano</strong>.`
+    : 'Marque os itens para somar quanto você economiza.';
+}
+el('res-completo').addEventListener('change', (e) => {
+  if (e.target && e.target.classList && e.target.classList.contains('corte-check')) atualizarCortes();
+});
+
 function montarRelatorioCompleto(r) {
   const partes = [];
+
+  const cortes = montarListaCortes(r);
+  if (cortes) partes.push(cortes);
 
   if (r.assinaturas.itens.length) {
     partes.push(secao('ti-repeat', 'Assinaturas e cobranças recorrentes',

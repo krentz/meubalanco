@@ -95,6 +95,11 @@
   .nota-pdf{font-size:12.5px;color:var(--text3);line-height:1.55;margin:-6px 0 16px;}
   .nota-pdf.oculto{display:none;}
 
+  /* ── lista de cortes ── */
+  .corte-item{cursor:pointer;}
+  .corte-item input{width:20px;height:20px;flex-shrink:0;accent-color:var(--green);margin:0;}
+  .corte-item:has(input:checked) .linha-nome{text-decoration:line-through;text-decoration-color:var(--green);}
+
   /* ── impressão / "Salvar relatório completo (PDF)": só a análise, em fundo claro ── */
   @media print {
     :root{--bg:#fff;--bg2:#fff;--bg3:#f4f4f4;--bg4:#e8e8e8;--text:#111;--text2:#333;--text3:#666;
