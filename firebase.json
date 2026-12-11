@@ -93,6 +93,19 @@
             "value": "default-src 'none'; connect-src 'self' https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net"
           }
         ]
+      },
+      {
+        "source": "/metodo/**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "no-referrer"
+          }
+        ]
       }
     ]
   },

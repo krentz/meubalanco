@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Método 30 dias · Meu Balanço</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<style>
+  .wrap{max-width:640px;}
+  .cabecalho{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+  .cabecalho img{width:34px;height:34px;border-radius:9px;}
+  .cabecalho .marca-nome{font-size:13px;color:var(--text2);}
+  h1{font-size:24px;line-height:1.2;margin:14px 0 6px;}
+  .intro{font-size:14px;color:var(--text2);margin-bottom:12px;}
+  .privacidade{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--text2);
+    background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;margin-bottom:20px;}
+  .privacidade i{color:var(--green);font-size:16px;margin-top:1px;}
+  #aviso-gravacao{background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber);
+    border-radius:var(--r-md);padding:10px 12px;font-size:12.5px;margin-bottom:16px;}
+
+  .prog-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:15px;margin-bottom:14px;}
+  .prog-topo{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;}
+  .prog-rot{font-size:12.5px;color:var(--text2);}
+  .prog-pct{font-size:15px;font-weight:600;color:var(--green);font-family:var(--mono);}
+  .prog-trilha{height:7px;background:var(--bg4);border-radius:4px;overflow:hidden;}
+  .prog-fill{height:100%;background:var(--green);border-radius:4px;transition:width .35s;}
+  .prog-pe{font-size:11.5px;color:var(--text3);margin-top:8px;}
+
+  .semanas{display:grid;gap:10px;margin-bottom:18px;}
+  .semana{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;cursor:pointer;transition:border-color .15s;}
+  .semana:hover:not(.travada),.semana:focus-visible{border-color:var(--border2);outline:none;}
+  .semana.travada{opacity:.5;cursor:not-allowed;}
+  .semana.concluida{border-color:var(--green-border);background:var(--green-bg);}
+  .semana-topo{display:flex;align-items:center;gap:11px;}
+  .semana-num{width:33px;height:33px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;}
+  .semana.concluida .semana-num{background:var(--green);color:#fff;}
+  .semana-info{flex:1;min-width:0;}
+  .semana-nome{font-size:14.5px;font-weight:600;}
+  .semana-sub{font-size:12px;color:var(--text2);margin-top:2px;}
+  .semana-seta{color:var(--text3);font-size:17px;}
+
+  .voltar{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);border-radius:var(--r-md);
+    padding:8px 14px;font-size:13px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;margin-bottom:16px;}
+  .semana-titulo{font-size:19px;line-height:1.3;margin-bottom:4px;}
+  .semana-resumo{font-size:13.5px;color:var(--text2);margin-bottom:14px;}
+
+  .caixa{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;margin-bottom:12px;}
+  .caixa.ferramenta{border-color:var(--green-border);}
+  .caixa.destaque{border-color:var(--green-border);background:var(--green-bg);}
+  .caixa-titulo{font-size:15px;display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .caixa-titulo i{color:var(--green);}
+  .caixa.app .caixa-titulo i{color:var(--blue);}
+  .caixa-rot{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);margin-bottom:9px;display:flex;gap:6px;align-items:center;}
+  .txt{font-size:14.5px;line-height:1.65;}
+  .txt p{margin-bottom:11px;}
+  .txt p:last-child{margin-bottom:0;}
+  .txt strong{color:#fff;}
+  .nota{font-size:13px;color:var(--text2);}
+  .pe{font-size:12px;color:var(--text3);margin-top:11px;padding-top:10px;border-top:1px solid var(--border);line-height:1.55;}
+  .verde{color:var(--green);} .vermelho{color:var(--red);} .ambar{color:var(--amber);} .apagado{color:var(--text3);}
+
+  .tarefa{display:flex;gap:11px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;}
+  .tarefa:has(+ .pe){border-bottom:none;}
+  .tarefa-check{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:transparent;margin-top:1px;}
+  .tarefa-check.feita{background:var(--green);border-color:var(--green);color:#fff;}
+  .tarefa-check:focus-visible{outline:2px solid var(--green);outline-offset:2px;}
+  .tarefa-txt{flex:1;font-size:14px;line-height:1.5;}
+  .tarefa.feita .tarefa-txt{color:var(--text3);text-decoration:line-through;}
+
+  .campo{margin-bottom:12px;}
+  .campo label{display:block;font-size:13px;color:var(--text);margin-bottom:5px;}
+  .campo input{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:var(--r-md);padding:11px;font-size:16px;font-family:var(--mono);}
+  .campo-dica{font-size:11.5px;color:var(--text3);margin-top:4px;}
+  input:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:1px;}
+  .grade-gastos{display:grid;gap:0 12px;}
+  @media(min-width:560px){.grade-gastos{grid-template-columns:1fr 1fr;}}
+
+  .resultado{background:var(--bg3);border-radius:var(--r-md);padding:4px 12px;margin-top:6px;}
+  .res-linha{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);}
+  .res-linha:last-child{border-bottom:none;}
+  .res-rot{font-size:13px;color:var(--text2);}
+  .res-rot .sub{font-size:11.5px;color:var(--text3);}
+  .res-val{font-size:14.5px;font-weight:600;font-family:var(--mono);white-space:nowrap;}
+
+  .corte-linha{display:grid;grid-template-columns:auto 1fr 96px auto;gap:8px;align-items:center;margin-bottom:8px;}
+  .corte-linha input,.divida-item input{background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:8px;padding:9px;font-size:15px;font-family:inherit;width:100%;min-width:0;}
+  .check{width:30px;height:30px;border-radius:8px;border:1.5px solid var(--border2);background:none;color:transparent;cursor:pointer;font-size:15px;}
+  .check.feito{background:var(--green);border-color:var(--green);color:#fff;}
+  .btn-x{background:none;border:none;color:var(--red);cursor:pointer;font-size:18px;padding:4px;}
+  .divida-item{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-md);padding:12px;margin-bottom:9px;}
+  .divida-item input{background:var(--bg2);}
+  .divida-topo{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+  .divida-grade{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .divida-grade label{font-size:11.5px;color:var(--text3);display:grid;gap:4px;}
+  .divida-grade .largo{grid-column:1/-1;}
+
+  .metodo-opcoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+  .metodo-opcao{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:11px 12px;cursor:pointer;text-align:left;color:var(--text2);display:grid;gap:3px;}
+  .metodo-opcao.ativo{background:var(--green-bg);border-color:var(--green-border);color:var(--text);}
+  .metodo-nome{font-size:13px;font-weight:600;}
+  .metodo-desc{font-size:11.5px;color:var(--text3);}
+  .alerta{display:flex;gap:8px;align-items:flex-start;background:var(--red-bg);border:1px solid var(--red-border);color:var(--red);border-radius:var(--r-md);padding:10px 12px;font-size:12.5px;margin-bottom:12px;}
+
+  .botao{width:100%;background:var(--green);color:#fff;border:none;border-radius:var(--r-md);padding:13px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:12px;}
+  .botao-sec{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:var(--r-md);padding:11px;font-size:14px;font-weight:500;cursor:pointer;text-decoration:none;margin:10px 0 12px;}
+  .caixa .botao-sec{margin-bottom:0;}
+  .rodape{text-align:center;margin-top:26px;font-size:12px;color:var(--text3);}
+  .rodape button{background:none;border:none;color:var(--text3);text-decoration:underline;cursor:pointer;font-size:12px;margin-top:8px;}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="cabecalho">
+    <img src="/icon-192.png" alt="">
+    <span class="marca-nome">Meu Balanço</span>
+  </div>
+  <h1>Método 30 dias</h1>
+  <p class="intro">Quatro semanas para ver para onde vai o seu dinheiro, cortar o que não volta nada, montar a reserva e sair das dívidas com uma ordem definida.</p>
+  <div class="privacidade">
+    <i class="ti ti-lock" aria-hidden="true"></i>
+    <span>Seus números ficam só neste aparelho, nada é enviado. Volte sempre pelo mesmo navegador para encontrar o seu progresso.</span>
+  </div>
+  <div id="aviso-gravacao" hidden>Este navegador não está deixando guardar o progresso (aba anônima?). Você pode usar a página, mas ao fechar os números se perdem.</div>
+
+  <div id="metodo"></div>
+
+  <div class="rodape">
+    Dúvidas: suporte.meubalanco@gmail.com<br>
+    <button id="apagar">Apagar meus dados deste aparelho</button>
+  </div>
+</main>
+<script type="module" src="/js/metodo-avulso.js"></script>
+</body>
+</html>
