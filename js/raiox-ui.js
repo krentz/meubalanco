@@ -309,6 +309,9 @@ function renderizar() {
     });
   }
 
+  // Salvar a análise inteira: só no relatório completo (a prévia não tem detalhe).
+  mostrar('acoes-relatorio', temAcesso);
+
   // Importar para o app: só quem tem o app liberado.
   mostrar('btn-importar', acessos[ACESSOS.APP_BASICO] === true);
 
@@ -558,6 +561,20 @@ el('btn-compartilhar').addEventListener('click', async () => {
     } catch (e) { /* cancelou: cai no download */ }
   }
   el('btn-baixar-card').click();
+});
+
+// ── Relatório completo em PDF ────────────────────────────────────────────────
+// Usa a impressão do navegador ("Salvar como PDF" no computador e no Android;
+// no iPhone, compartilhar → salvar em Arquivos). O CSS de impressão da página
+// deixa só a análise, em fundo claro. Fica no aparelho: nada é enviado.
+el('btn-salvar-relatorio').addEventListener('click', () => {
+  if (!relatorio) return;
+  const tituloAntes = document.title;
+  const periodo = relatorio.previa && relatorio.previa.periodo ? ` - ${relatorio.previa.periodo}` : '';
+  document.title = `Raio-X da Fatura${periodo}`; // vira o nome sugerido do arquivo
+  document.querySelectorAll('#res-completo details').forEach(d => { d.open = true; });
+  window.print();
+  setTimeout(() => { document.title = tituloAntes; }, 1500);
 });
 
 // ── Outras ações ─────────────────────────────────────────────────────────────

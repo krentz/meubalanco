@@ -1,4 +1,4 @@
-const CACHE = 'meubalanco-v19';
+const CACHE = 'meubalanco-v20';
 
 // Casca do app, pré-cacheada na instalação.
 const ASSETS = [

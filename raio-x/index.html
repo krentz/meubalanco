@@ -95,6 +95,18 @@
   .nota-pdf{font-size:12.5px;color:var(--text3);line-height:1.55;margin:-6px 0 16px;}
   .nota-pdf.oculto{display:none;}
 
+  /* ── impressão / "Salvar relatório completo (PDF)": só a análise, em fundo claro ── */
+  @media print {
+    :root{--bg:#fff;--bg2:#fff;--bg3:#f4f4f4;--bg4:#e8e8e8;--text:#111;--text2:#333;--text3:#666;
+      --border:#ddd;--border2:#ccc;}
+    html,body{background:#fff !important;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .topo,#etapa-envio,#etapa-mapa,#etapa-processando,#secao-card,.acoes,#res-nota-pdf,#res-tranca,.rodape,.navbar{display:none !important;}
+    body.com-nav .wrap,.wrap{padding:0 !important;max-width:none;}
+    #etapa-resultado::before{content:"Meu Balanço — Raio-X da Fatura";display:block;font-size:11px;color:#666;margin-bottom:10px;}
+    .linha,.destaque,.numeros>*,.aviso{break-inside:avoid;}
+    h2{break-after:avoid;}
+  }
+
   /* ── senha do PDF ── */
   .senha-pdf{margin-top:14px;padding:16px;border:1px solid var(--border2);border-radius:var(--r-lg);background:var(--bg2);}
   .senha-pdf.oculto{display:none;}
@@ -236,8 +248,13 @@
     <!-- bloqueio da prévia -->
     <div id="res-tranca" class="oculto"></div>
 
+    <!-- salvar a análise inteira (só no relatório completo) -->
+    <div class="acoes oculto" id="acoes-relatorio" style="margin-top:18px;">
+      <button class="btn btn-primario" id="btn-salvar-relatorio"><i class="ti ti-file-download"></i> Salvar relatório completo (PDF)</button>
+    </div>
+
     <!-- card de compartilhamento -->
-    <section style="margin-top:26px;">
+    <section id="secao-card" style="margin-top:26px;">
       <h2><i class="ti ti-share-2"></i> Compartilhar o resultado</h2>
       <p class="mini apagado" style="margin-bottom:12px;">
         O card mostra só os valores somados. Sem nome de estabelecimento, sem datas,
@@ -246,7 +263,7 @@
       <canvas id="card-canvas" width="680" height="880" aria-label="Card com o resumo do seu Raio-X"></canvas>
       <div class="acoes">
         <button class="btn btn-azul" id="btn-compartilhar"><i class="ti ti-share"></i> Compartilhar</button>
-        <button class="btn" id="btn-baixar-card"><i class="ti ti-download"></i> Baixar imagem</button>
+        <button class="btn" id="btn-baixar-card"><i class="ti ti-download"></i> Baixar card</button>
       </div>
     </section>
 

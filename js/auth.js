@@ -30,6 +30,12 @@ window.MB_EH_ADMIN = false;
 
 const el = (id) => document.getElementById(id);
 
+/** Tira a tela neutra de abertura (ver #boot-splash no index.html). */
+function fimDaAbertura() {
+  const s = el('boot-splash');
+  if (s) s.classList.add('hidden');
+}
+
 const overlay = el('auth-overlay');
 const accessOverlay = el('access-overlay');
 const btnGoogle = el('btn-google');
@@ -157,6 +163,7 @@ function mostrarTelaAcesso(estado, user) {
   }
 
   accessOverlay.classList.remove('hidden');
+  fimDaAbertura();
 }
 
 /** O primeiro produto com link de checkout preenchido no config. */
@@ -173,6 +180,7 @@ auth.onAuthStateChanged(async (user) => {
   if (!user) {
     overlay.classList.remove('hidden');
     if (accessOverlay) accessOverlay.classList.add('hidden');
+    fimDaAbertura();
     if (userChip) userChip.style.display = 'none';
     window.MB_USER = null;
     window.MB_ACESSOS = vazio();
@@ -196,6 +204,7 @@ auth.onAuthStateChanged(async (user) => {
 
   overlay.classList.add('hidden');
   if (accessOverlay) accessOverlay.classList.add('hidden');
+  fimDaAbertura();
   if (userChip) {
     userChip.style.display = 'flex';
     userChip.querySelector('.auth-user-name').textContent = user.displayName || user.email || '';

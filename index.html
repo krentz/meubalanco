@@ -195,6 +195,9 @@
   /* ── login overlay ── */
   #auth-overlay,#access-overlay{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;}
   #auth-overlay.hidden,#access-overlay.hidden{display:none;}
+  /* abertura: cobre a tela enquanto o login salvo é recuperado e o acesso conferido */
+  #boot-splash{position:fixed;inset:0;z-index:1001;background:var(--bg);display:flex;align-items:center;justify-content:center;}
+  #boot-splash.hidden{display:none;}
   .auth-box{width:100%;max-width:340px;text-align:center;}
   .auth-logo{width:64px;height:64px;border-radius:18px;background:var(--green-bg);border:1px solid var(--green-border);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;}
   .auth-logo i{font-size:30px;color:var(--green);}
@@ -354,8 +357,17 @@
 </head>
 <body>
 
+<!-- ── abertura ──
+     O login fica salvo no aparelho, mas o Firebase leva meio segundo para
+     recuperá-lo. Antes, a tela de login aparecia nesse intervalo e sumia
+     (piscava ao voltar do Raio-X). Agora esta tela neutra cobre o intervalo e
+     o auth.js a tira quando decide o que mostrar. Reserva: se o auth.js não
+     carregar, em 8 s ela sai e mostra o login. -->
+<div id="boot-splash" aria-hidden="true"><div class="auth-logo"><i class="ti ti-wallet"></i></div></div>
+<script>setTimeout(function(){var s=document.getElementById('boot-splash');if(s&&!s.classList.contains('hidden')){s.classList.add('hidden');var o=document.getElementById('auth-overlay');if(o)o.classList.remove('hidden');}},8000);</script>
+
 <!-- ── tela de login (Etapa 1) ── -->
-<div id="auth-overlay">
+<div id="auth-overlay" class="hidden">
   <div class="auth-box">
     <div class="auth-logo"><i class="ti ti-wallet"></i></div>
     <h1>Meu Balanço</h1>
