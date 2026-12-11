@@ -7,6 +7,7 @@ import { parseChaveMes } from './lib/migracao.js';
 import { ACESSOS } from './config.js';
 import { telaDeVenda } from './navegacao.js';
 import { escaparHtml as escapar } from './lib/html.js';
+import { lerFaturaPDF } from './lib/fatura-pdf.js';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -19,6 +20,8 @@ const dinheiro = (n) => 'R$ ' + (Math.round((n || 0) * 100) / 100)
 let textoArquivo = null;
 let preparado = null;
 let opcoesLeitura = {};
+let bufferPDF = null;      // PDF escolhido, só em memória, para tentar de novo com a senha
+let transacoesPDF = null;  // lançamentos já lidos do PDF (o PDF não passa pelo leitor de texto)
 
 /** Lê do localStorage tudo que já existe, mês a mês. */
 function dadosExistentes() {
@@ -58,6 +61,8 @@ window.mbAbrirImportacao = function () {
 
 function reiniciar() {
   textoArquivo = null; preparado = null; opcoesLeitura = {};
+  bufferPDF = null; transacoesPDF = null;
+  mostrar('imp-senha', false);
   mostrar('imp-passo-arquivo', true);
   mostrar('imp-passo-mapa', false);
   mostrar('imp-passo-previa', false);
@@ -88,15 +93,63 @@ el('imp-arquivo').addEventListener('change', function () {
     erro('Arquivo maior que 12 MB. Confira se escolheu o extrato certo.');
     return;
   }
+  mostrar('imp-senha', false);
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+    f.arrayBuffer()
+      .then((buf) => { bufferPDF = buf; textoArquivo = null; transacoesPDF = null; lerPDF(); })
+      .catch(() => erro('Não foi possível ler o arquivo.'));
+    return;
+  }
+  bufferPDF = null; transacoesPDF = null;
   const leitor = new FileReader();
   leitor.onerror = () => erro('Não foi possível ler o arquivo.');
   leitor.onload = (e) => { textoArquivo = String(e.target.result || ''); processar(); };
   leitor.readAsText(f, 'UTF-8');
 });
 
+// ── PDF (mesmo leitor do Raio-X; o pdf.js só é baixado quando precisa) ──────
+async function lerPDF(senha) {
+  mostrar('imp-erro', false);
+  let linhas;
+  try {
+    const { lerLinhasDoPDF } = await import('./pdf-leitor.js');
+    linhas = await lerLinhasDoPDF(bufferPDF, { senha });
+  } catch (e) {
+    if (e && e.name === 'PdfComSenha') {
+      mostrar('imp-senha', true);
+      mostrar('imp-senha-erro', !!e.incorreta);
+      el('imp-senha-pdf').value = '';
+      el('imp-senha-pdf').focus();
+      return;
+    }
+    mostrar('imp-senha', false);
+    if (e && e.name === 'PdfSemTexto') {
+      erro('Este PDF é uma imagem, sem texto (fatura escaneada, foto ou PDF "impresso" a partir de outro). ' +
+        'Use a fatura original do banco, ou exporte em CSV ou OFX.');
+      return;
+    }
+    erro('Não conseguimos abrir este PDF. Baixe a fatura de novo no banco, ou exporte em CSV ou OFX.');
+    return;
+  }
+  mostrar('imp-senha', false);
+  const leitura = lerFaturaPDF(linhas, { anoPadrao: new Date().getFullYear() });
+  if (!leitura.ok) { erro(leitura.mensagem); return; }
+  transacoesPDF = leitura.transacoes;
+  processar();
+}
+
+el('imp-senha').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const senha = el('imp-senha-pdf').value;
+  el('imp-senha-pdf').value = '';
+  if (!senha || !bufferPDF) return;
+  lerPDF(senha);
+});
+
 function processar() {
   const p = prepararImportacao(textoArquivo, {
     ...opcoesLeitura,
+    transacoes: transacoesPDF,
     dadosExistentes: dadosExistentes(),
     regrasUsuario: regrasUsuario(),
     projetarParcelas: el('imp-parcelas').checked,
@@ -141,7 +194,7 @@ el('imp-btn-mapa').addEventListener('click', () => {
   processar();
 });
 
-el('imp-parcelas').addEventListener('change', () => { if (textoArquivo) processar(); });
+el('imp-parcelas').addEventListener('change', () => { if (textoArquivo || transacoesPDF) processar(); });
 
 // ── Prévia ──────────────────────────────────────────────────────────────────
 function montarPrevia(p) {

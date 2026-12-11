@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { lerFaturaPDF, dataDeReferencia, detectarBanco } from '../../js/lib/fatura-pdf.js';
 import { agruparLinhas, contarTexto } from '../../js/lib/pdf-linhas.js';
 import { gerarRaioX } from '../../js/lib/raiox.js';
+import { prepararImportacao } from '../../js/lib/importar.js';
 
 const somaSaidas = (ts) => Math.round(ts.filter(t => t.valor < 0).reduce((s, t) => s - t.valor, 0) * 100) / 100;
 
@@ -151,6 +152,19 @@ describe('lerFaturaPDF (linhas)', () => {
 
   it('XP vem antes de Santander (o boleto da XP é do Santander)', () => {
     expect(detectarBanco('Santander 033-7 ... Beneficiário Banco XP S.A.')).toBe('XP');
+  });
+
+  it('o Importar do app aceita os lançamentos do PDF e projeta as parcelas', () => {
+    const p = prepararImportacao(null, { transacoes: lerFaturaPDF(xp).transacoes, projetarParcelas: true });
+    expect(p.ok).toBe(true);
+    // 6 lançamentos da fatura + as 2 parcelas que faltam da "Parcela 10/12", lançadas nos meses seguintes
+    expect(p.parcelasFuturas).toHaveLength(2);
+    expect(p.totalNovos).toBe(8);
+    const reimportado = prepararImportacao(null, {
+      transacoes: lerFaturaPDF(xp).transacoes,
+      dadosExistentes: Object.fromEntries(p.meses.map(m => [m.chave, m.novos])),
+    });
+    expect(reimportado.totalNovos).toBe(0); // mesmo PDF de novo não duplica
   });
 
   it('o Raio-X aceita a leitura pronta do PDF', () => {

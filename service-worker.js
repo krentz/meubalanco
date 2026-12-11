@@ -1,4 +1,4 @@
-const CACHE = 'meubalanco-v20';
+const CACHE = 'meubalanco-v21';
 
 // Casca do app, pré-cacheada na instalação.
 const ASSETS = [
@@ -42,7 +42,10 @@ const ASSETS = [
   // página pública do Raio-X: funciona offline, que é a promessa de venda
   '/raio-x/',
   '/raio-x/index.html',
-  '/js/raiox-ui.js'
+  '/js/raiox-ui.js',
+  '/js/pdf-leitor.js',
+  '/js/lib/pdf-linhas.js',
+  '/js/lib/fatura-pdf.js'
 ];
 
 self.addEventListener('install', e => {
