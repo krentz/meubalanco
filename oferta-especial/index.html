@@ -18,11 +18,18 @@
   p strong{color:var(--text);font-weight:500;}
 
   /* Confirmação da compra: a pessoa acabou de pagar e precisa saber disso primeiro. */
-  .confirmado{display:flex;gap:10px;align-items:flex-start;background:var(--green-bg);border:1px solid var(--green-border);
-    border-radius:var(--r-md);padding:12px 14px;margin-bottom:28px;font-size:14px;}
-  .confirmado i{color:var(--green);font-size:20px;line-height:1.2;}
-  .confirmado b{display:block;color:var(--text);font-weight:600;}
+  .confirmado{display:flex;gap:12px;align-items:flex-start;background:var(--green-bg);border:1px solid var(--green-border);
+    border-radius:var(--r-lg);padding:16px 16px;margin-bottom:14px;font-size:14px;}
+  .confirmado i{color:var(--green);font-size:30px;line-height:1;}
+  .confirmado b{display:block;color:var(--text);font-weight:600;font-size:17px;margin-bottom:3px;}
   .confirmado span{color:var(--text2);}
+
+  /* Deixa claro, antes de qualquer venda, que o que vem é opcional. */
+  .aviso-oferta{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--text2);
+    border:1px solid var(--border2);border-radius:var(--r-md);padding:11px 13px;margin-bottom:28px;}
+  .aviso-oferta .selo{flex-shrink:0;font-size:11px;font-weight:600;color:var(--amber);border:1px solid var(--amber-border);
+    background:var(--amber-bg);border-radius:6px;padding:2px 7px;margin-top:1px;}
+  .aviso-oferta a{color:var(--text);}
 
   h1{font-size:26px;line-height:1.2;margin-bottom:12px;}
   @media(min-width:520px){h1{font-size:32px;}}
@@ -34,11 +41,11 @@
   .lanc{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:14px;}
   .lanc:first-of-type{border-top:0;}
   .lanc span:first-child{color:var(--text);}
-  .lanc .tipo{display:block;font-size:12px;color:var(--amber);}
-  .lanc .valor{color:var(--red);white-space:nowrap;}
+  .lanc .tipo{display:block;font-size:12px;color:var(--text3);}
+  .lanc .valor{color:var(--text2);white-space:nowrap;}
   .soma{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:10px;padding-top:12px;
     border-top:1px dashed var(--border2);}
-  .soma b{font-family:var(--mono);font-size:22px;color:var(--text);font-weight:500;}
+  .soma b{font-size:16px;color:var(--green);font-weight:600;white-space:nowrap;}
   .soma span{font-size:13px;color:var(--text2);}
   .semanas{margin-top:12px;font-size:14px;color:var(--text);}
   .semanas strong{color:var(--green);font-weight:600;}
@@ -71,9 +78,16 @@
 <main class="wrap">
 
   <div class="confirmado" role="status">
-    <i class="ti ti-circle-check" aria-hidden="true"></i>
-    <div><b>Compra do Desafio 2027 confirmada</b>
-      <span>O acesso à planilha e ao guia chega no seu e-mail. Antes, uma oferta que só aparece aqui.</span></div>
+    <i class="ti ti-circle-check-filled" aria-hidden="true"></i>
+    <div><b>Pronto! Sua compra do Desafio 2027 está confirmada.</b>
+      <span>A planilha e o guia ficam na sua área de membros, e o link de acesso chega no seu e-mail.
+        Você não precisa fazer mais nada.</span></div>
+  </div>
+
+  <div class="aviso-oferta">
+    <span class="selo">Opcional</span>
+    <span>Antes de ir para o Desafio, uma oferta que só aparece nesta página. Se não quiser, é só tocar em
+      <a href="#oferta">"Não, obrigado"</a> no fim.</span>
   </div>
 
   <h1>Ache na sua fatura o dinheiro das primeiras semanas do Desafio.</h1>
@@ -82,11 +96,11 @@
     <strong>app Meu Balanço</strong> controla o mês para o dinheiro do Desafio não sumir no caminho.</p>
 
   <div class="exemplo" aria-label="Exemplo de resultado do Raio-X">
-    <p class="rot">Exemplo de fatura</p>
+    <p class="rot">Exemplo de fatura (valores ilustrativos)</p>
     <div class="lanc"><span>Streaming que ninguém assiste<span class="tipo">assinatura</span></span><span class="valor">R$ 39,90/mês</span></div>
     <div class="lanc"><span>Seguro do cartão<span class="tipo">cobrança que se repete</span></span><span class="valor">R$ 12,90/mês</span></div>
     <div class="lanc"><span>App de música duplicado<span class="tipo">assinatura</span></span><span class="valor">R$ 24,90/mês</span></div>
-    <div class="soma"><span>Cortando os três</span><b>R$ 932,40/ano</b></div>
+    <div class="soma"><span>Cortando os três, você economiza</span><b>R$ 932,40 por ano</b></div>
     <p class="semanas">No Desafio de R$ 3.600, isso paga <strong>13 semanas</strong>.</p>
   </div>
 
@@ -97,7 +111,7 @@
     <li><i class="ti ti-lock" aria-hidden="true"></i><span>Seu arquivo não sai do seu aparelho<small>A leitura da fatura acontece no seu celular ou computador.</small></span></li>
   </ul>
 
-  <div class="oferta">
+  <div class="oferta" id="oferta">
     <div class="preco"><s>R$ 47</s><b>R$ 37</b></div>
     <p class="preco-nota">Pagamento único, sem mensalidade. Esse preço é só para quem comprou o Desafio.</p>
 
