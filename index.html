@@ -205,12 +205,13 @@
   .auth-logo i{font-size:30px;color:var(--green);}
   .auth-box h1{font-size:22px;font-weight:600;margin-bottom:6px;}
   .auth-box p{color:var(--text2);font-size:14px;line-height:1.5;margin-bottom:28px;}
-  #btn-google,#btn-access-logout,#btn-access-reload{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 16px;border-radius:var(--r-md);border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:var(--font);font-size:15px;font-weight:500;cursor:pointer;transition:background .15s;}
+  #btn-google,#btn-access-logout,#btn-access-reload,#btn-access-reenviar{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 16px;border-radius:var(--r-md);border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:var(--font);font-size:15px;font-weight:500;cursor:pointer;transition:background .15s;}
   #btn-google:hover{background:var(--bg4);}
   #btn-access-buy{display:flex;align-items:center;justify-content:center;width:100%;padding:13px 16px;margin-bottom:10px;border-radius:var(--r-md);border:none;background:var(--green);color:#fff;font-family:var(--font);font-size:15px;font-weight:500;text-decoration:none;cursor:pointer;transition:filter .15s;}
   #btn-access-buy:hover{filter:brightness(1.08);}
-  #btn-access-reload:hover,#btn-access-logout:hover{background:var(--bg4);}
-  #access-overlay #btn-access-reload,#access-overlay #btn-access-logout{margin-top:10px;}
+  #btn-access-reload:hover,#btn-access-logout:hover,#btn-access-reenviar:hover{background:var(--bg4);}
+  #access-overlay #btn-access-reload,#access-overlay #btn-access-logout,#access-overlay #btn-access-reenviar{margin-top:10px;}
+  #btn-access-reenviar:disabled{opacity:.6;cursor:default;}
   #btn-google:disabled{opacity:.6;cursor:default;}
   #btn-google.loading{pointer-events:none;}
   #btn-google svg{width:18px;height:18px;flex:0 0 auto;}
@@ -403,6 +404,7 @@
     <p id="access-msg"></p>
     <a id="btn-access-buy" href="#" target="_blank" rel="noopener">Comprar acesso</a>
     <button id="btn-access-reload" onclick="location.reload()">Já concluí — recarregar</button>
+    <button id="btn-access-reenviar" style="display:none">Reenviar e-mail de confirmação</button>
     <button id="btn-access-logout" onclick="window.mbLogout && window.mbLogout()">Entrar com outra conta</button>
     <div class="auth-foot" id="access-foot">Comprou com outro e-mail? Fale com o suporte.</div>
   </div>

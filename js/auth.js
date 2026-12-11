@@ -48,6 +48,29 @@ const accessMsg = el('access-msg');
 const accessBuy = el('btn-access-buy');
 const accessReload = el('btn-access-reload');
 const accessFoot = el('access-foot');
+const accessResend = el('btn-access-reenviar');
+
+// O e-mail de confirmação só era enviado uma vez, no cadastro. Se ele se
+// perdesse (Hotmail e Outlook costumam segurar o remetente do Firebase), a
+// pessoa ficava presa nesta tela sem ter o que fazer.
+if (accessResend) accessResend.onclick = async () => {
+  const u = auth.currentUser;
+  if (!u) return;
+  accessResend.disabled = true;
+  try {
+    await u.sendEmailVerification();
+    accessResend.textContent = 'E-mail reenviado. Confira a caixa de entrada e o spam';
+    setTimeout(() => {
+      accessResend.disabled = false;
+      accessResend.textContent = 'Reenviar e-mail de confirmação';
+    }, 60000);
+  } catch (e) {
+    accessResend.disabled = false;
+    if (accessFoot) accessFoot.textContent = (e && e.code === 'auth/too-many-requests')
+      ? 'Muitos envios seguidos. Espere alguns minutos e tente de novo, ou fale com o suporte: ' + SUPORTE.email
+      : 'Não deu para reenviar agora. Tente de novo em instantes ou fale com o suporte: ' + SUPORTE.email;
+  }
+};
 
 // "Já concluí — recarregar": antes de recarregar, atualiza o usuário e o token.
 // Sem isso, quem acabou de confirmar o e-mail voltava com o token antigo.
@@ -134,7 +157,8 @@ function mostrarTelaAcesso(estado, user) {
       escapar(email) + '</strong>. Abra o e-mail, confirme e volte aqui — depois é só recarregar.';
     mostrar(accessBuy, false);
     mostrar(accessReload, true);
-    if (accessFoot) accessFoot.textContent = 'Não recebeu? Confira o spam ou entre com outra conta.';
+    mostrar(accessResend, true);
+    if (accessFoot) accessFoot.textContent = 'Não chegou? Procure no spam ou no Lixo eletrônico (Hotmail e Outlook costumam mandar para lá) e use o botão acima para reenviar.';
 
   } else if (estado === 'offline') {
     if (accessIcon) accessIcon.className = 'ti ti-wifi-off';
@@ -143,6 +167,7 @@ function mostrarTelaAcesso(estado, user) {
       'Depois disso o app funciona offline normalmente.';
     mostrar(accessBuy, false);
     mostrar(accessReload, true);
+    mostrar(accessResend, false);
     if (accessFoot) accessFoot.textContent = 'Está com internet e a tela continua? Feche o app (ou a aba do navegador), ' +
       `abra de novo e entre com o mesmo e-mail. Se não resolver, fale com o suporte: ${SUPORTE.email}`;
 
@@ -159,6 +184,7 @@ function mostrarTelaAcesso(estado, user) {
     }
     mostrar(accessBuy, !!destino);
     mostrar(accessReload, true);
+    mostrar(accessResend, false);
     if (accessFoot) accessFoot.textContent = `Comprou com outro e-mail? Fale com o suporte: ${SUPORTE.email}`;
   }
 
