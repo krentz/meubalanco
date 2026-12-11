@@ -12,6 +12,7 @@ import { BANCOS_SUPORTADOS } from './lib/bancos.js';
 import { PRODUTOS, ACESSOS } from './config.js';
 import { normalizar as normalizarAcessos, vazio as acessosVazios, abaVisivel } from './lib/entitlements.js';
 import { pageView, verConteudo, iniciarCheckout } from './pixel.js';
+import { lerFaturaPDF } from './lib/fatura-pdf.js';
 import { escaparHtml as escapar } from './lib/html.js';
 
 const el = (id) => document.getElementById(id);
@@ -21,10 +22,12 @@ const dinheiro = (n) => 'R$ ' + fmtBR(n);
 let relatorio = null;
 let textoArquivo = null;
 let nomeArquivo = null;
+let bufferPDF = null;   // PDF escolhido, guardado só em memória para tentar de novo com a senha
 let acessos = acessosVazios();
 
 // ── Chips de bancos suportados ───────────────────────────────────────────────
-el('chips-bancos').innerHTML = [...BANCOS_SUPORTADOS, 'outros bancos']
+// XP entra pela leitura de PDF (fatura-pdf.js), não por dialeto de CSV.
+el('chips-bancos').innerHTML = [...BANCOS_SUPORTADOS, 'XP', 'outros bancos']
   .map(b => `<span class="chip-banco">${b}</span>`).join('');
 
 // ── Acessos (opcional: a página funciona sem login) ──────────────────────────
@@ -101,6 +104,14 @@ function lerArquivo(file) {
     return;
   }
   nomeArquivo = file.name;
+  mostrar('box-senha', false);
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+    file.arrayBuffer()
+      .then((buf) => { bufferPDF = buf; textoArquivo = null; lerPDF(); })
+      .catch(() => erro('Não foi possível ler o arquivo. Tente escolher de novo.'));
+    return;
+  }
+  bufferPDF = null;
   const leitor = new FileReader();
   leitor.onerror = () => erro('Não foi possível ler o arquivo. Tente escolher de novo.');
   leitor.onload = (e) => {
@@ -111,6 +122,47 @@ function lerArquivo(file) {
   // conteúdo for UTF-8 válido, relemos com UTF-8 para não estragar acentos.
   leitor.readAsText(file, 'UTF-8');
 }
+
+// ── PDF ──────────────────────────────────────────────────────────────────────
+// O pdf.js só é baixado (do próprio site) quando a pessoa escolhe um PDF.
+async function lerPDF(senha) {
+  mostrar('etapa-envio', false);
+  mostrar('etapa-processando', true);
+  let linhas;
+  try {
+    const { lerLinhasDoPDF } = await import('./pdf-leitor.js');
+    linhas = await lerLinhasDoPDF(bufferPDF, { senha });
+  } catch (e) {
+    mostrar('etapa-processando', false);
+    mostrar('etapa-envio', true);
+    if (e && e.name === 'PdfComSenha') {
+      mostrar('box-senha', true);
+      mostrar('senha-erro', !!e.incorreta);
+      const campo = el('senha-pdf');
+      campo.value = '';
+      campo.focus();
+      return;
+    }
+    if (e && e.name === 'PdfSemTexto') {
+      erro('Este PDF é uma imagem, sem texto (acontece com fatura escaneada, foto ou PDF "impresso" a partir de outro). ' +
+        'Baixe a fatura original no app ou no site do banco, ou exporte em CSV ou OFX.');
+      return;
+    }
+    erro('Não conseguimos abrir este PDF. Tente baixar a fatura de novo no banco, ou exporte em CSV ou OFX.');
+    return;
+  }
+  mostrar('box-senha', false);
+  const leitura = lerFaturaPDF(linhas, { anoPadrao: new Date().getFullYear() });
+  analisar({ leitura });
+}
+
+el('box-senha').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const senha = el('senha-pdf').value;
+  el('senha-pdf').value = '';
+  if (!senha || !bufferPDF) return;
+  lerPDF(senha);
+});
 
 function analisar(opcoes = {}) {
   mostrar('etapa-envio', false);
@@ -125,7 +177,9 @@ function analisar(opcoes = {}) {
     } catch (e) {
       mostrar('etapa-processando', false);
       mostrar('etapa-envio', true);
-      erro('Tivemos um problema para interpretar este arquivo. Se ele veio de um banco fora da lista, tente exportar em CSV ou OFX.');
+      erro(opcoes.leitura
+        ? 'Tivemos um problema para interpretar este PDF. Tente exportar a fatura em CSV ou OFX.'
+        : 'Tivemos um problema para interpretar este arquivo. Se ele veio de um banco fora da lista, tente exportar em CSV ou OFX.');
       return;
     }
 
@@ -495,7 +549,8 @@ el('btn-compartilhar').addEventListener('click', async () => {
 
 // ── Outras ações ─────────────────────────────────────────────────────────────
 el('btn-outro').addEventListener('click', () => {
-  relatorio = null; textoArquivo = null;
+  relatorio = null; textoArquivo = null; bufferPDF = null;
+  mostrar('box-senha', false);
   // Se a pessoa clicou em importar e voltou atrás, o pacote pendente não pode
   // ficar para trás na aba com os lançamentos dela em texto claro.
   try { sessionStorage.removeItem('mbImportarPendente'); } catch (e) {}

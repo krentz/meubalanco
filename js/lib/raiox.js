@@ -22,11 +22,12 @@ const rotuloMes = (iso) => {
 
 /**
  * Gera o relatório completo.
- * @param {string} texto    conteúdo do CSV/OFX
- * @param {object} opcoes   { mapa, inverterSinal, regrasUsuario, fatores }
+ * @param {string} texto    conteúdo do CSV/OFX (ignorado quando vem `opcoes.leitura`)
+ * @param {object} opcoes   { mapa, inverterSinal, regrasUsuario, fatores, leitura }
  */
 export function gerarRaioX(texto, opcoes = {}) {
-  const leitura = lerExtrato(texto, opcoes);
+  // O PDF chega já lido (pdf.js + fatura-pdf.js); CSV e OFX chegam como texto.
+  const leitura = opcoes.leitura || lerExtrato(texto, opcoes);
   if (!leitura.ok) {
     return { ok: false, precisaMapeamento: !!leitura.precisaMapeamento, leitura, mensagem: leitura.mensagem };
   }

@@ -92,6 +92,16 @@
   .carregando i{font-size:26px;display:block;margin-bottom:10px;animation:gira 1s linear infinite;}
   @keyframes gira{to{transform:rotate(360deg);}}
 
+  /* ── senha do PDF ── */
+  .senha-pdf{margin-top:14px;padding:16px;border:1px solid var(--border2);border-radius:var(--r-lg);background:var(--bg2);}
+  .senha-pdf.oculto{display:none;}
+  .senha-titulo{font-weight:600;font-size:15px;display:flex;align-items:center;gap:7px;}
+  .senha-sub{font-size:13px;color:var(--text2);line-height:1.55;margin:7px 0 12px;}
+  .senha-linha{display:flex;gap:8px;}
+  .senha-linha input{flex:1;min-width:0;background:var(--bg3);border:1px solid var(--border2);color:var(--text);
+    border-radius:var(--r-md);padding:11px 12px;font-size:15px;font-family:inherit;}
+  .senha-erro{color:var(--red);font-size:12.5px;margin-top:8px;}
+
   /* ── barra de abas do app: aparece só para quem está logado ── */
   .navbar{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--bg2);
     border-top:1px solid var(--border);display:flex;padding:6px 4px;
@@ -139,12 +149,24 @@
       <i class="ti ti-file-upload" aria-hidden="true"></i>
       <div class="solta-titulo">Toque para escolher o arquivo</div>
       <div class="solta-sub">
-        Fatura do cartão ou extrato da conta, em <strong>CSV</strong> ou <strong>OFX</strong>.<br>
+        Fatura do cartão em <strong>PDF</strong>, ou fatura e extrato em <strong>CSV</strong> ou <strong>OFX</strong>.<br>
         Quanto mais meses você enviar, melhor fica a análise.
       </div>
       <div class="bancos" id="chips-bancos"></div>
     </div>
-    <input type="file" id="arquivo" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" class="oculto">
+    <input type="file" id="arquivo" accept=".pdf,.csv,.ofx,.txt,application/pdf,text/csv,application/x-ofx" class="oculto">
+
+    <!-- PDF com senha: a senha só abre o arquivo aqui no aparelho -->
+    <form class="senha-pdf oculto" id="box-senha" autocomplete="off" novalidate>
+      <div class="senha-titulo"><i class="ti ti-lock" aria-hidden="true"></i> Este PDF tem senha</div>
+      <p class="senha-sub">Digite a senha da fatura. O banco informa qual é (muitas vezes são números do seu CPF).
+        Ela só abre o arquivo aqui no seu aparelho e não fica salva.</p>
+      <div class="senha-linha">
+        <input type="password" id="senha-pdf" aria-label="Senha do PDF" autocomplete="off" spellcheck="false">
+        <button type="submit" class="btn btn-primario" id="btn-senha">Abrir</button>
+      </div>
+      <div class="senha-erro oculto" id="senha-erro">Senha incorreta. Confira e tente de novo.</div>
+    </form>
 
     <div class="aviso oculto" id="box-erro">
       <i class="ti ti-alert-triangle" aria-hidden="true"></i>

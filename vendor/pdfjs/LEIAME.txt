@@ -1,0 +1,3 @@
+pdf.js 4.10.38 (build legacy), da Mozilla, licença Apache 2.0.
+Usado só pelo Raio-X para ler faturas em PDF no próprio aparelho.
+Origem: pacote npm pdfjs-dist@4.10.38: legacy/build (renomeado de .mjs para .js) e standard_fonts/ (licenças Foxit e Liberation na pasta).
