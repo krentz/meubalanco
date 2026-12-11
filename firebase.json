@@ -95,7 +95,7 @@
         ]
       },
       {
-        "source": "/metodo/**",
+        "source": "/{metodo,raiox}/**",
         "headers": [
           {
             "key": "X-Robots-Tag",

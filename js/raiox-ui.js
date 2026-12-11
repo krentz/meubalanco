@@ -23,7 +23,12 @@ let relatorio = null;
 let textoArquivo = null;
 let nomeArquivo = null;
 let bufferPDF = null;   // PDF escolhido, guardado só em memória para tentar de novo com a senha
-let acessos = acessosVazios();
+// Modo avulso: a página /raiox/<link>/ só existe dentro da área de membros do
+// produto "Raio-X da Fatura" da Cakto. Sem conta: o relatório completo vem
+// liberado e nada fala com o Firebase. (O bloqueio da prévia é de interface
+// de qualquer jeito — ver o comentário do topo.)
+const AVULSO = document.body.dataset.modo === 'avulso';
+let acessos = AVULSO ? { ...acessosVazios(), [ACESSOS.RAIO_X]: true } : acessosVazios();
 
 // ── Chips de bancos suportados ───────────────────────────────────────────────
 // XP entra pela leitura de PDF (fatura-pdf.js), não por dialeto de CSV.
@@ -32,6 +37,7 @@ el('chips-bancos').innerHTML = [...BANCOS_SUPORTADOS, 'XP', 'outros bancos']
 
 // ── Acessos (opcional: a página funciona sem login) ──────────────────────────
 (async function carregarAcessos() {
+  if (AVULSO) return;
   try {
     const user = await new Promise((resolve) => {
       const unsub = firebase.auth().onAuthStateChanged(u => { unsub(); resolve(u); });
@@ -66,7 +72,7 @@ function aplicarVitrineDaBarra() {
   }
 }
 
-pageView();
+if (!AVULSO) pageView();
 
 // ── Leitura do arquivo ───────────────────────────────────────────────────────
 const area = el('area-solta');
@@ -314,6 +320,9 @@ function renderizar() {
 
   // Importar para o app: só quem tem o app liberado.
   mostrar('btn-importar', acessos[ACESSOS.APP_BASICO] === true);
+
+  // Avulso: quem quer isso todo mês, sem reenviar arquivo, é cliente do app.
+  if (el('upsell-app')) mostrar('upsell-app', true);
 
   desenharCard(r.card);
 }
