@@ -130,6 +130,8 @@
   /* import area */
   .import-area{border:1px dashed var(--border2);border-radius:var(--r-lg);padding:24px;text-align:center;cursor:pointer;transition:border-color .15s;}
   .import-area:hover{border-color:var(--blue);}
+  .import-area.sobre{border-color:var(--green);background:var(--green-bg);}
+  .import-area.sobre i{color:var(--green);}
   .import-area i{font-size:28px;color:var(--text3);display:block;margin-bottom:8px;}
   .import-area p{font-size:13px;color:var(--text2);}
 
@@ -691,7 +693,7 @@
       <div class="import-area" id="imp-area" onclick="document.getElementById('imp-arquivo').click()">
         <i class="ti ti-file-upload" aria-hidden="true"></i>
         <p>Toque para escolher o arquivo<br>
-          <span style="font-size:11px;color:var(--text3);">Nada é gravado até você confirmar</span></p>
+          <span style="font-size:11px;color:var(--text3);">ou arraste para cá · Nada é gravado até você confirmar</span></p>
       </div>
       <input type="file" id="imp-arquivo" accept=".pdf,.csv,.ofx,.txt,application/pdf" style="display:none">
       <!-- PDF com senha: a senha só abre o arquivo aqui no aparelho -->

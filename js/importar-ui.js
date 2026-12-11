@@ -87,7 +87,25 @@ function erro(msg) {
 el('imp-arquivo').addEventListener('change', function () {
   const f = this.files && this.files[0];
   this.value = '';
-  if (!f) return;
+  if (f) tratarArquivo(f);
+});
+
+// Arrastar e soltar o arquivo na área (como no Raio-X). Soltar fora da área,
+// com a janela de importação aberta, não deixa o navegador abrir o arquivo.
+const area = el('imp-area');
+['dragenter', 'dragover'].forEach(ev => area.addEventListener(ev, (e) => {
+  e.preventDefault(); area.classList.add('sobre');
+}));
+['dragleave', 'drop'].forEach(ev => area.addEventListener(ev, (e) => {
+  e.preventDefault(); area.classList.remove('sobre');
+}));
+area.addEventListener('drop', (e) => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) tratarArquivo(f);
+});
+['dragover', 'drop'].forEach(ev => el('ov-imp').addEventListener(ev, (e) => e.preventDefault()));
+
+function tratarArquivo(f) {
   mostrar('imp-erro', false);
   if (f.size > 12 * 1024 * 1024) {
     erro('Arquivo maior que 12 MB. Confira se escolheu o extrato certo.');
@@ -105,7 +123,7 @@ el('imp-arquivo').addEventListener('change', function () {
   leitor.onerror = () => erro('Não foi possível ler o arquivo.');
   leitor.onload = (e) => { textoArquivo = String(e.target.result || ''); processar(); };
   leitor.readAsText(f, 'UTF-8');
-});
+}
 
 // ── PDF (mesmo leitor do Raio-X; o pdf.js só é baixado quando precisa) ──────
 async function lerPDF(senha) {
