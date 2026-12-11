@@ -51,10 +51,15 @@ describe('normalizar', () => {
     expect(normalizar({ metodo: true }).metodo).toBe(true);
   });
 
-  it('traduz o formato legado liberado:true para app_basico', () => {
+  it('traduz o formato legado liberado:true para app_basico (com o Método junto)', () => {
     expect(normalizar({ liberado: true })).toEqual({
-      app_basico: true, raio_x: false, metodo: false, diagnostico: false,
+      app_basico: true, raio_x: false, metodo: true, diagnostico: false,
     });
+  });
+
+  it('quem tem o app (Completo) ganha o Método; só Raio-X não ganha', () => {
+    expect(normalizar({ app_basico: true, raio_x: true }).metodo).toBe(true);
+    expect(normalizar({ raio_x: true }).metodo).toBe(false);
   });
 
   it('liberado:false não concede nada', () => {

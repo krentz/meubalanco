@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Meu Balanço Completo: Raio-X da Fatura + app de controle financeiro</title>
-<meta name="description" content="Envie sua fatura ou extrato e veja em 2 minutos as assinaturas esquecidas, as parcelas e os juros. Depois, controle o mês no app. R$ 47, pagamento único.">
+<meta name="description" content="Envie sua fatura ou extrato e veja em 2 minutos as assinaturas esquecidas, as parcelas e os juros. Depois, controle o mês no app e siga o Método 30 dias. R$ 47, pagamento único.">
 <meta name="theme-color" content="#0d0d0d">
 <meta property="og:title" content="Meu Balanço Completo">
 <meta property="og:description" content="Ache os vazamentos da sua fatura e controle o mês. Seu arquivo não sai do seu aparelho.">
@@ -80,6 +80,11 @@
   .parte li i{color:var(--green);font-size:17px;flex-shrink:0;margin-top:1px;}
   .parte.raiox h3 i{color:var(--amber);}
   .parte.app h3 i{color:var(--green);}
+  .parte.metodo{grid-column:1 / -1;}
+  .parte.metodo h3 i{color:var(--blue);}
+  .semanas{list-style:none;display:grid;gap:9px;}
+  @media(min-width:640px){.semanas{grid-template-columns:1fr 1fr;}}
+  .semanas b{font-weight:600;}
 
   /* ── passos (é uma sequência de verdade) ── */
   .passos{list-style:none;counter-reset:p;display:grid;gap:10px;}
@@ -218,6 +223,16 @@
             <li><i class="ti ti-check" aria-hidden="true"></i><span>Importa a fatura ou o extrato sem duplicar o que já está lá</span></li>
             <li><i class="ti ti-check" aria-hidden="true"></i><span>Mostra quanto da sua renda já está comprometido</span></li>
             <li><i class="ti ti-check" aria-hidden="true"></i><span>Exporta para Excel e PDF, e funciona no celular mesmo sem internet</span></li>
+          </ul>
+        </div>
+        <div class="parte metodo">
+          <h3><i class="ti ti-calendar-check" aria-hidden="true"></i> Método 30 dias</h3>
+          <div class="sub">Quatro semanas guiadas dentro do app, com as contas feitas a partir dos seus números.</div>
+          <ul class="semanas">
+            <li><i class="ti ti-check" aria-hidden="true"></i><span><b>Semana 1:</b> o retrato do seu mês e quanto da renda já está comprometido</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span><b>Semana 2:</b> a lista do que cortar, começando pelo que você nem sente falta</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span><b>Semana 3:</b> a meta da sua reserva de emergência, com prazo</span></li>
+            <li><i class="ti ti-check" aria-hidden="true"></i><span><b>Semana 4:</b> a ordem para quitar as dívidas, comparando bola de neve e avalanche</span></li>
           </ul>
         </div>
       </div>

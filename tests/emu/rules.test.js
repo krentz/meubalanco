@@ -176,8 +176,9 @@ describe('e-mail não verificado não herda compra alheia', () => {
 });
 
 describe('cada acesso abre só o que deve', () => {
+  // O Método não entra aqui: desde 11/12/2026 ele vem junto com o app_basico
+  // (teste próprio logo abaixo).
   const ALVOS = [
-    { nome: 'Método',      caminho: 'metodo/progresso',       exige: 'metodo' },
     { nome: 'Raio-X',      caminho: 'raiox/rel1',             exige: 'raio_x' },
     { nome: 'Diagnóstico', caminho: 'diagnosticos/d1',        exige: 'diagnostico' },
   ];
@@ -202,6 +203,31 @@ describe('cada acesso abre só o que deve', () => {
       await assertSucceeds(getDoc(doc(db, `users/${uid}/${alvo.caminho}`)));
     });
   }
+
+  it('Método: quem tem app_basico (Completo) lê e grava o progresso', async () => {
+    const email = 'completo-metodo@exemplo.test';
+    await darAcesso(email, ['app_basico', 'raio_x']);
+    const db = usuario('uid-cm', email).firestore();
+    await assertSucceeds(setDoc(doc(db, 'users/uid-cm/metodo/progresso'), { semana: 1 }));
+    await assertSucceeds(getDoc(doc(db, 'users/uid-cm/metodo/progresso')));
+  });
+
+  it('Método: quem tem só raio_x não lê nem grava', async () => {
+    const email = 'so-raiox-metodo@exemplo.test';
+    await darAcesso(email, ['raio_x']);
+    await semear('users/uid-srm/metodo/progresso', { x: 1 });
+    const db = usuario('uid-srm', email).firestore();
+    await assertFails(getDoc(doc(db, 'users/uid-srm/metodo/progresso')));
+    await assertFails(setDoc(doc(db, 'users/uid-srm/metodo/progresso'), { x: 2 }));
+  });
+
+  it('Método: quem tem só metodo lê e grava', async () => {
+    const email = 'so-metodo@exemplo.test';
+    await darAcesso(email, ['metodo']);
+    const db = usuario('uid-sm', email).firestore();
+    await assertSucceeds(setDoc(doc(db, 'users/uid-sm/metodo/progresso'), { x: 1 }));
+    await assertSucceeds(getDoc(doc(db, 'users/uid-sm/metodo/progresso')));
+  });
 
   it('comprar o Raio-X NÃO dá acesso ao app (é a porta de entrada)', async () => {
     const email = 'so-raiox@exemplo.test';

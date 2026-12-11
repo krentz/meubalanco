@@ -1,8 +1,7 @@
-// ── Conteúdo do Método 30 dias — PRIMEIRO RASCUNHO, PARA REVISAR ─────────────
+// ── Conteúdo do Método 30 dias ───────────────────────────────────────────────
 //
-// ⚠️  TODO o texto deste arquivo é rascunho e está marcado como "revisar" na
-//     interface. Escrevi na voz que me pareceu combinar com o app (direta, sem
-//     floreio, segunda pessoa), mas quem vende é você: ajuste à vontade.
+// Revisado em 11/12/2026 e liberado para quem tem o Meu Balanço Completo.
+// Voz: direta, sem floreio, segunda pessoa.
 //
 // Limites que respeitei de propósito e vale manter:
 //   • nada de recomendação de investimento específico (ação, fundo, cripto) —
@@ -16,7 +15,7 @@
 // simples são permitidas) e `tarefas` (array de strings). Mexer aqui não quebra
 // cálculo nenhum — os números vivem em js/lib/metodo.js.
 
-export const REVISAR = true; // deixa o selo "rascunho" visível na interface
+export const REVISAR = false; // true mostra o selo "rascunho" na interface
 
 export const CONTEUDO = [
   {
@@ -59,7 +58,7 @@ export const CONTEUDO = [
     tarefas: [
       'Listar todas as cobranças recorrentes que você tem hoje',
       'Marcar abaixo o que vai cortar e confirmar o cancelamento com o fornecedor',
-      'Zerar juros e multa: colocar as faturas em débito automático ou no calendário',
+      'Zerar juros e multa: agendar o pagamento integral de cada fatura antes do vencimento',
       'Decidir o destino do valor cortado (reserva ou dívida) e escrever a decisão',
     ],
     resultado: 'cortes',

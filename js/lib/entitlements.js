@@ -28,6 +28,10 @@ export function normalizar(dados) {
   for (const a of ACESSOS) o[a] = dados[a] === true;
   // Compatibilidade com a coleção legada `liberados`, que tinha um booleano só.
   if (dados.liberado === true) o.app_basico = true;
+  // O Método 30 dias vem junto com o app (Meu Balanço Completo) desde
+  // 11/12/2026 — inclusive para quem comprou antes. A mesma regra está nas
+  // Firestore Rules (temMetodo), que é quem de fato protege o progresso.
+  if (o.app_basico) o.metodo = true;
   return o;
 }
 

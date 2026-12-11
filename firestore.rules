@@ -70,8 +70,15 @@ service cloud.firestore {
 
     // ── Progresso do Método 30 dias (conteúdo pago) ──────────────────────────
     // Aqui o acesso de LEITURA também é o produto: sem comprar, não lê.
+    // Desde 11/12/2026 o Método vem junto com o app (Meu Balanço Completo),
+    // então quem tem app_basico também entra — sem precisar regravar os
+    // entitlements de quem já comprou. O cliente faz o mesmo em normalizar().
+    function temMetodo() {
+      return tem('metodo') || tem('app_basico');
+    }
+
     match /users/{userId}/metodo/{doc} {
-      allow read, write: if souEu(userId) && tem('metodo');
+      allow read, write: if souEu(userId) && temMetodo();
     }
 
     // ── Relatórios de Raio-X que a pessoa optou por salvar ───────────────────

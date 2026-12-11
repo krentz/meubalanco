@@ -1,11 +1,11 @@
 // ── Interface do Método 30 dias ──────────────────────────────────────────────
-// Conteúdo em js/lib/conteudo-metodo.js (rascunho, marcado para revisão).
+// Conteúdo em js/lib/conteudo-metodo.js.
 // Cálculos em js/lib/metodo.js (puros e testados).
 // Progresso em users/{uid}/metodo/progresso, atrás da regra `metodo`.
 
 import {
   SEMANAS, estadoInicial, calcularProgresso, alternarTarefa, semanaLiberada,
-  retratoDoMes, mediaMensal, candidatosACorte, resultadoDosCortes,
+  mediaMensal, mesesParaRetrato, candidatosACorte, resultadoDosCortes,
   calcularReserva, compararMetodos,
 } from './lib/metodo.js';
 import { CONTEUDO, FECHAMENTO, REVISAR } from './lib/conteudo-metodo.js';
@@ -47,13 +47,18 @@ function dadosPorMes() {
   return out;
 }
 
+/** Lançamentos do mês que o retrato usa (último mês fechado; ver mesesParaRetrato). */
 function lancamentosRecentes() {
   const todos = dadosPorMes();
-  const chaves = Object.keys(todos).sort((a, b) => {
-    const x = parseChaveMes(a), y = parseChaveMes(b);
-    return y.ano - x.ano || y.mes - x.mes;
-  });
+  const { chaves } = mesesParaRetrato(todos, { quantidade: 1 });
   return chaves.length ? todos[chaves[0]] : [];
+}
+
+const NOMES_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
+  'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function nomeDoMes(chave) {
+  const p = parseChaveMes(chave);
+  return p ? `${NOMES_MES[p.mes]}/${p.ano}` : '';
 }
 
 // ── Render ──────────────────────────────────────────────────────────────────
@@ -222,7 +227,7 @@ function resultadoRetrato() {
     return caixaResultado('Seu retrato',
       '<div style="font-size:13px;color:var(--text2);">Ainda não há lançamentos. Vá em <strong>Balanço</strong> e adicione, ou use <strong>Importar</strong> para trazer o extrato do mês.</div>');
   }
-  const r = retratoDoMes(media.retratos[0] ? dadosPorMes()[media.chaves[0]] : []);
+  const r = media.retratos[0];
   const corpo =
     linhaRes('Renda do mês', dinheiro(r.renda), 'verde') +
     linhaRes('Gasto total', dinheiro(r.gasto), 'vermelho') +
@@ -239,7 +244,13 @@ function resultadoRetrato() {
       ? 'Você está dentro da meta de 80%. Isso significa folga para a semana 3.'
       : `Acima da meta de 80%: hoje qualquer imprevisto vira dívida. As semanas 2 e 4 atacam exatamente isso.`)
     : '';
-  return caixaResultado(`Seu retrato — ${media.meses > 1 ? `último mês (média de ${media.meses} meses também disponível)` : 'último mês'}`, corpo, pe);
+  const aviso = media.mesAberto
+    ? ' Este é o mês atual, ainda aberto: os números vão mudar até o fim do mês. Para um retrato completo, importe o extrato do mês passado.'
+    : '';
+  const titulo = media.mesAberto
+    ? `Seu retrato — ${nomeDoMes(media.chaves[0])} (mês em andamento)`
+    : `Seu retrato — ${nomeDoMes(media.chaves[0])}`;
+  return caixaResultado(titulo, corpo, (pe + aviso).trim());
 }
 
 function montarCortes(alvo) {
@@ -318,7 +329,9 @@ function montarReserva(alvo) {
   alvo.innerHTML = caixaResultado('Sua meta de reserva',
     `<div class="campo"><label for="res-custo">Custo fixo mensal</label>
        <input type="number" id="res-custo" min="0" step="0.01" value="${r.custoFixoMensal || ''}" placeholder="0,00">
-       <div class="campo-dica">${media.custoFixo ? `Pelos seus lançamentos, a média é ${dinheiro(media.custoFixo)}.` : 'Lance seus gastos para o app calcular sozinho.'}</div></div>
+       <div class="campo-dica">${media.custoFixo
+         ? `Pelos seus lançamentos (${media.mesAberto ? 'mês em andamento' : media.meses > 1 ? `média dos últimos ${media.meses} meses fechados` : 'último mês fechado'}): ${dinheiro(media.custoFixo)}. Conta moradia, mercado, transporte, saúde, educação, impostos e o que é recorrente. Ajuste se faltar algo.`
+         : 'Lance seus gastos para o app calcular sozinho.'}</div></div>
      <div class="campo"><label for="res-atual">Quanto você já tem guardado</label>
        <input type="number" id="res-atual" min="0" step="0.01" value="${r.reservaAtual || ''}" placeholder="0,00"></div>
      <div class="campo"><label for="res-aporte">Quanto consegue guardar por mês</label>

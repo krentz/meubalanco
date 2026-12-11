@@ -15,9 +15,64 @@ const arred4 = n => Math.round(n * 10000) / 10000;
 // ╔══ Semana 1 — Mapear ═══════════════════════════════════════════════════════
 
 /**
+ * Categorias que entram no custo essencial — a lição da semana 3 define como
+ * "aluguel, luz, água, comida, transporte, remédio". Encargos ficam porque,
+ * enquanto a dívida existe, a parcela também é obrigatória.
+ */
+export const CATEGORIAS_ESSENCIAIS = ['Moradia', 'Mercado', 'Transporte', 'Saúde', 'Educação', 'Impostos', 'Encargos'];
+
+/** Recorrente nessas categorias é escolha, não sobrevivência (streaming, delivery…). */
+const RECORRENTE_NAO_ESSENCIAL = ['Assinaturas', 'Lazer', 'Alimentação', 'Vestuário', 'Transferências', 'Renda'];
+
+/** Se a renda parar hoje, este gasto continua obrigatório? */
+export function ehCustoEssencial(l) {
+  if (!l || l.tipo !== 's') return false;
+  if (CATEGORIAS_ESSENCIAIS.includes(l.categoria)) return true;
+  return !!l.recorrente_id && !RECORRENTE_NAO_ESSENCIAL.includes(l.categoria);
+}
+
+/** Ordena chaves mb_AAAA_M da mais recente para a mais antiga. */
+function ordenarDesc(chaves) {
+  return [...chaves].sort((a, b) => {
+    const x = parseChaveMes(a), y = parseChaveMes(b);
+    return y.ano - x.ano || y.mes - x.mes;
+  });
+}
+
+/**
+ * Os meses que contam para o retrato: só os FECHADOS (anteriores ao mês de
+ * `hoje`) e com algum lançamento. O mês corrente ainda está pela metade, e os
+ * meses futuros só têm as parcelas que o Importar projeta — usar qualquer um
+ * deles dava renda zero e "comprometimento" absurdo.
+ *
+ * Sem nenhum mês fechado (quem começou a lançar agora), cai para o mês
+ * corrente e avisa com `mesAberto: true`. Nunca usa mês futuro.
+ */
+export function mesesParaRetrato(dadosPorMes = {}, { hoje = new Date(), quantidade = 3 } = {}) {
+  const anoHoje = hoje.getFullYear(), mesHoje = hoje.getMonth();
+  const comDados = Object.keys(dadosPorMes).filter(k => {
+    const p = parseChaveMes(k);
+    return p && Array.isArray(dadosPorMes[k]) && dadosPorMes[k].length > 0;
+  });
+  const fechados = comDados.filter(k => {
+    const p = parseChaveMes(k);
+    return p.ano < anoHoje || (p.ano === anoHoje && p.mes < mesHoje);
+  });
+  if (fechados.length) {
+    return { chaves: ordenarDesc(fechados).slice(0, quantidade), mesAberto: false };
+  }
+  const atual = comDados.find(k => {
+    const p = parseChaveMes(k);
+    return p.ano === anoHoje && p.mes === mesHoje;
+  });
+  return { chaves: atual ? [atual] : [], mesAberto: !!atual };
+}
+
+/**
  * Retrato do mês a partir dos lançamentos do app.
- * `custoFixo` considera os lançamentos recorrentes e os que caem em categorias
- * estruturais (moradia, encargos). O resto é gasto variável.
+ * `custoFixo` é o custo ESSENCIAL da lição da semana 3: o que a casa precisa
+ * para continuar funcionando se a renda parar (ver ehCustoEssencial). O resto
+ * é gasto variável.
  */
 export function retratoDoMes(lancamentos = []) {
   const entradas = lancamentos.filter(l => l.tipo === 'e');
@@ -26,8 +81,7 @@ export function retratoDoMes(lancamentos = []) {
   const renda = arred(entradas.reduce((s, l) => s + (+l.valor || 0), 0));
   const gasto = arred(saidas.reduce((s, l) => s + (+l.valor || 0), 0));
 
-  const ehFixo = (l) => !!l.recorrente_id ||
-    ['Moradia', 'Encargos', 'Impostos', 'Educação', 'Saúde'].includes(l.categoria);
+  const ehFixo = ehCustoEssencial;
 
   const custoFixo = arred(saidas.filter(ehFixo).reduce((s, l) => s + (+l.valor || 0), 0));
   const custoVariavel = arred(gasto - custoFixo);
@@ -57,18 +111,15 @@ export function retratoDoMes(lancamentos = []) {
   };
 }
 
-/** Média dos últimos N meses — mais confiável que um mês solto. */
-export function mediaMensal(dadosPorMes = {}, quantidadeMeses = 3) {
-  const chaves = Object.keys(dadosPorMes)
-    .filter(k => parseChaveMes(k))
-    .sort((a, b) => {
-      const x = parseChaveMes(a), y = parseChaveMes(b);
-      return y.ano - x.ano || y.mes - x.mes;
-    })
-    .slice(0, quantidadeMeses);
+/**
+ * Média dos últimos N meses FECHADOS — mais confiável que um mês solto.
+ * Ver mesesParaRetrato para o que conta como mês.
+ */
+export function mediaMensal(dadosPorMes = {}, quantidadeMeses = 3, { hoje = new Date() } = {}) {
+  const { chaves, mesAberto } = mesesParaRetrato(dadosPorMes, { hoje, quantidade: quantidadeMeses });
 
   if (!chaves.length) {
-    return { meses: 0, renda: 0, gasto: 0, custoFixo: 0, retratos: [] };
+    return { meses: 0, chaves: [], mesAberto: false, renda: 0, gasto: 0, custoFixo: 0, custoVariavel: 0, retratos: [] };
   }
 
   const retratos = chaves.map(k => ({ chave: k, ...retratoDoMes(dadosPorMes[k] || []) }));
@@ -77,6 +128,7 @@ export function mediaMensal(dadosPorMes = {}, quantidadeMeses = 3) {
   return {
     meses: retratos.length,
     chaves,
+    mesAberto,
     renda: arred(soma('renda') / retratos.length),
     gasto: arred(soma('gasto') / retratos.length),
     custoFixo: arred(soma('custoFixo') / retratos.length),
@@ -107,12 +159,20 @@ export function resultadoDosCortes(cortes = []) {
   };
 }
 
-/** Candidatos a corte a partir dos lançamentos: recorrentes e assinaturas. */
+/** O que nunca entra na lista de corte: não dá para "cancelar" o aluguel. */
+const NAO_CORTAVEL = ['Moradia', 'Mercado', 'Impostos', 'Transferências', 'Renda'];
+
+/**
+ * Candidatos a corte a partir dos lançamentos: juros/multa/tarifa (o corte nº 1
+ * da lição), assinaturas, lazer e o que for recorrente fora das contas da casa.
+ */
 export function candidatosACorte(lancamentos = []) {
   const mapa = new Map();
   for (const l of lancamentos) {
     if (l.tipo !== 's') continue;
-    const ehCandidato = !!l.recorrente_id || l.categoria === 'Assinaturas' || l.categoria === 'Lazer';
+    if (NAO_CORTAVEL.includes(l.categoria)) continue;
+    const ehCandidato = !!l.recorrente_id ||
+      ['Assinaturas', 'Lazer', 'Encargos'].includes(l.categoria);
     if (!ehCandidato) continue;
     const nome = (l.descricao || l.categoria || '').trim();
     if (!nome) continue;
@@ -438,10 +498,10 @@ export function alternarTarefa(estado, numeroSemana, indice, conteudo) {
   novo.tarefas[chave] = !novo.tarefas[chave];
   if (!novo.iniciadoEm) novo.iniciadoEm = new Date().toISOString();
 
+  // Concluiu uma vez, fica concluída: desmarcar uma tarefa da semana 1 depois
+  // não pode trancar de novo as semanas 2 a 4 que a pessoa já está fazendo.
   const completa = semanaCompleta(numeroSemana, novo, conteudo);
-  const idx = novo.semanasConcluidas.indexOf(numeroSemana);
-  if (completa && idx < 0) novo.semanasConcluidas.push(numeroSemana);
-  if (!completa && idx >= 0) novo.semanasConcluidas.splice(idx, 1);
+  if (completa && !novo.semanasConcluidas.includes(numeroSemana)) novo.semanasConcluidas.push(numeroSemana);
   novo.semanasConcluidas.sort((a, b) => a - b);
 
   return novo;

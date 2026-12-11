@@ -2,7 +2,7 @@
 // dinheiro — a precisão aqui importa mais que a tela.
 import { describe, it, expect } from 'vitest';
 import {
-  retratoDoMes, mediaMensal, candidatosACorte, resultadoDosCortes,
+  retratoDoMes, mediaMensal, mesesParaRetrato, ehCustoEssencial, candidatosACorte, resultadoDosCortes,
   calcularReserva, planoQuitacao, compararMetodos,
   SEMANAS, estadoInicial, semanaLiberada, semanaCompleta, calcularProgresso, alternarTarefa,
 } from '../../js/lib/metodo.js';
@@ -27,10 +27,11 @@ describe('retratoDoMes', () => {
     expect(r.saldo).toBe(3144.1);
   });
 
-  it('separa custo fixo de variável', () => {
-    // Aluguel (recorrente + Moradia) e Netflix (recorrente) são fixos.
-    expect(r.custoFixo).toBe(1555.9);
-    expect(r.custoVariavel).toBe(1100);
+  it('separa custo fixo (essencial) de variável', () => {
+    // Aluguel e mercado são essenciais; Netflix é recorrente mas é escolha,
+    // e restaurante é variável.
+    expect(r.custoFixo).toBe(2400);
+    expect(r.custoVariavel).toBe(255.9);
   });
 
   it('calcula a renda comprometida e compara com a meta de 80%', () => {
@@ -69,7 +70,59 @@ describe('retratoDoMes', () => {
   });
 });
 
+describe('ehCustoEssencial', () => {
+  it('conta as categorias da lição: casa, comida, transporte, saúde, educação', () => {
+    for (const c of ['Moradia', 'Mercado', 'Transporte', 'Saúde', 'Educação', 'Impostos', 'Encargos']) {
+      expect(ehCustoEssencial(l('s', 'x', 10, { categoria: c }))).toBe(true);
+    }
+  });
+
+  it('recorrente em categoria de escolha não é essencial', () => {
+    expect(ehCustoEssencial(l('s', 'Netflix', 55, { categoria: 'Assinaturas', recorrente_id: 'r' }))).toBe(false);
+    expect(ehCustoEssencial(l('s', 'iFood', 80, { categoria: 'Alimentação', recorrente_id: 'r' }))).toBe(false);
+  });
+
+  it('recorrente fora dessas categorias conta (ex.: pensão em Outros)', () => {
+    expect(ehCustoEssencial(l('s', 'Pensão', 800, { categoria: 'Outros', recorrente_id: 'r' }))).toBe(true);
+    expect(ehCustoEssencial(l('s', 'Presente', 80, { categoria: 'Outros' }))).toBe(false);
+  });
+
+  it('entrada nunca é custo', () => {
+    expect(ehCustoEssencial(l('e', 'Salário', 3000, { categoria: 'Moradia' }))).toBe(false);
+  });
+});
+
+describe('mesesParaRetrato', () => {
+  const hoje = new Date(2026, 11, 11); // dezembro/2026 (mes 11)
+  const um = [l('e', 'Salário', 1000)];
+
+  it('usa só meses fechados: ignora o mês atual e os futuros (parcelas projetadas)', () => {
+    const r = mesesParaRetrato({ mb_2026_9: um, mb_2026_10: um, mb_2026_11: um, mb_2027_0: um, mb_2027_1: um }, { hoje });
+    expect(r).toEqual({ chaves: ['mb_2026_10', 'mb_2026_9'], mesAberto: false });
+  });
+
+  it('pula mês fechado sem lançamento', () => {
+    const r = mesesParaRetrato({ mb_2026_10: [], mb_2026_9: um }, { hoje, quantidade: 1 });
+    expect(r.chaves).toEqual(['mb_2026_9']);
+  });
+
+  it('sem mês fechado, cai para o mês atual e avisa', () => {
+    const r = mesesParaRetrato({ mb_2026_11: um, mb_2027_0: um }, { hoje });
+    expect(r).toEqual({ chaves: ['mb_2026_11'], mesAberto: true });
+  });
+
+  it('só com meses futuros, não usa nada', () => {
+    expect(mesesParaRetrato({ mb_2027_0: um }, { hoje })).toEqual({ chaves: [], mesAberto: false });
+  });
+
+  it('vira o ano: em janeiro, dezembro anterior é fechado', () => {
+    const r = mesesParaRetrato({ mb_2026_11: um, mb_2027_0: um }, { hoje: new Date(2027, 0, 5) });
+    expect(r.chaves).toEqual(['mb_2026_11']);
+  });
+});
+
 describe('mediaMensal', () => {
+  const hoje = new Date(2026, 5, 1); // junho/2026: jan–mar já fechados
   const dados = {
     mb_2026_0: [l('e', 'Salário', 3000), l('s', 'Gasto', 2000)],
     mb_2026_1: [l('e', 'Salário', 3000), l('s', 'Gasto', 1000)],
@@ -77,26 +130,34 @@ describe('mediaMensal', () => {
   };
 
   it('tira a média dos meses mais recentes', () => {
-    const m = mediaMensal(dados, 3);
+    const m = mediaMensal(dados, 3, { hoje });
     expect(m.meses).toBe(3);
     expect(m.renda).toBe(3000);
     expect(m.gasto).toBe(2000);
   });
 
   it('respeita a quantidade pedida, do mais recente para trás', () => {
-    const m = mediaMensal(dados, 2);
+    const m = mediaMensal(dados, 2, { hoje });
     expect(m.meses).toBe(2);
     expect(m.chaves).toEqual(['mb_2026_2', 'mb_2026_1']);
     expect(m.gasto).toBe(2000); // (3000 + 1000) / 2
   });
 
   it('ignora chaves que não são de mês', () => {
-    const m = mediaMensal({ ...dados, mb_recorrentes: [], mbMetodo: {} }, 12);
+    const m = mediaMensal({ ...dados, mb_recorrentes: [], mbMetodo: {} }, 12, { hoje });
     expect(m.meses).toBe(3);
   });
 
   it('sem dado nenhum devolve zeros, não erro', () => {
     expect(mediaMensal({}, 3)).toMatchObject({ meses: 0, renda: 0, gasto: 0 });
+  });
+
+  it('não deixa o mês futuro (só parcelas) puxar a média para baixo', () => {
+    const comFuturo = { ...dados, mb_2026_8: [l('s', 'Parcela 3/10', 200, { categoria: 'Outros' })] };
+    const m = mediaMensal(comFuturo, 3, { hoje });
+    expect(m.chaves).toEqual(['mb_2026_2', 'mb_2026_1', 'mb_2026_0']);
+    expect(m.renda).toBe(3000);
+    expect(m.mesAberto).toBe(false);
   });
 });
 
@@ -110,6 +171,23 @@ describe('cortes', () => {
     ]);
     expect(c.map(x => x.nome)).toEqual(['Academia', 'Netflix']); // ordenado pelo maior
     expect(c.find(x => x.nome === 'Academia').recorrente).toBe(true);
+  });
+
+  it('não lista conta da casa (aluguel, luz) mesmo sendo recorrente', () => {
+    const c = candidatosACorte([
+      l('s', 'Aluguel', 1500, { categoria: 'Moradia', recorrente_id: 'r1' }),
+      l('s', 'Luz', 180, { categoria: 'Moradia', recorrente_id: 'r2' }),
+      l('s', 'Spotify', 21.9, { categoria: 'Assinaturas', recorrente_id: 'r3' }),
+    ]);
+    expect(c.map(x => x.nome)).toEqual(['Spotify']);
+  });
+
+  it('inclui juros, multa e tarifa (o corte nº 1 da lição)', () => {
+    const c = candidatosACorte([
+      l('s', 'Juros cheque especial', 87.4, { categoria: 'Encargos' }),
+      l('s', 'Tarifa pacote', 39.9, { categoria: 'Encargos' }),
+    ]);
+    expect(c.map(x => x.nome)).toEqual(['Juros cheque especial', 'Tarifa pacote']);
   });
 
   it('não repete o mesmo estabelecimento', () => {
@@ -437,13 +515,14 @@ describe('progresso das semanas', () => {
     expect(semanaLiberada(2, e)).toBe(true);
   });
 
-  it('desmarcar uma tarefa desfaz a conclusão e trava de novo', () => {
+  it('desmarcar uma tarefa depois de concluir NÃO trava de novo as semanas seguintes', () => {
     let e = estadoInicial();
     const tarefas = CONTEUDO[0].tarefas;
     for (let i = 0; i < tarefas.length; i++) e = alternarTarefa(e, 1, i, CONTEUDO);
     e = alternarTarefa(e, 1, 0, CONTEUDO);
-    expect(e.semanasConcluidas).not.toContain(1);
-    expect(semanaLiberada(2, e)).toBe(false);
+    expect(e.tarefas['1.0']).toBe(false);
+    expect(e.semanasConcluidas).toContain(1);
+    expect(semanaLiberada(2, e)).toBe(true);
   });
 
   it('a barra de progresso soma as tarefas de todas as semanas', () => {

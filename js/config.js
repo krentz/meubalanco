@@ -59,8 +59,9 @@ export const PRODUTOS = {
     precoLabel: 'R$ 197',
     chamada: '4 semanas guiadas para sair do vermelho e montar sua reserva. Inclui o app.',
     acessos: [ACESSOS.METODO, ACESSOS.APP_BASICO],
-    // Fora da vitrine até o conteúdo das lições ser revisado (hoje é rascunho).
-    // Quem já tem o acesso continua vendo a aba normalmente.
+    // Desde 11/12/2026 o Método vem junto com o Meu Balanço Completo: quem tem
+    // app_basico ganha o acesso (ver normalizar() e temMetodo() nas Rules).
+    // Fica fora da vitrine como produto avulso; quem tem o Completo vê a aba.
     ativo: false,
     checkoutUrl: '', // ← cole aqui o link de checkout do Método
   },
