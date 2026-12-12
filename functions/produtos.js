@@ -27,6 +27,8 @@ const PRODUTOS = [
     ofertaCodigos: [],
     caktoProdutoIds: ['08d7ae3b-0e22-4ba9-9c34-85661afdca90'],
     // 3fnmyy9 = preço cheio (R$ 47) · cfoh852 = preço especial de upsell (R$ 37)
+    // 3diijn4 = diferença para quem comprou Raio-X ou Método avulso (R$ 20). Não precisa estar
+    // na lista: o caktoProdutoIds acima já libera qualquer oferta deste produto.
     caktoOfertaIds: ['3fnmyy9', 'cfoh852'],
     acessos: ['app_basico', 'raio_x'],
   },

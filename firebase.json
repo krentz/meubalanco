@@ -116,6 +116,12 @@
           }
         ]
       }
+    ],
+    "rewrites": [
+      {
+        "source": "/oferta-especial/diferenca/**",
+        "destination": "/oferta-especial/diferenca/index.html"
+      }
     ]
   },
   "emulators": {
