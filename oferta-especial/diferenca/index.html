@@ -66,6 +66,9 @@
   /* Botões da Cakto (web components): o estilo entra pelo ::part(button). */
   cakto-upsell-accept::part(button){background-color:var(--green);color:#fff;font-family:var(--font);font-weight:600;
     font-size:16px;border-radius:var(--r-md);width:100%;}
+  /* Modal de pagamento da Cakto (Pix e parcelas). Ele fica num shadow DOM, mas a cor do texto é herdada
+     da página: sem isto, o texto claro do nosso tema some no fundo branco do modal. */
+  cakto-payment-modal{color:#1f2937;}
   cakto-upsell-reject::part(button){background:none;color:var(--text2);font-family:var(--font);font-size:14px;
     text-decoration:underline;}
 
