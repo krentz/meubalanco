@@ -106,6 +106,15 @@
             "value": "no-referrer"
           }
         ]
+      },
+      {
+        "regex": "^[^.]*$|^.*\\.(html|js|css|json)$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
     ]
   },
