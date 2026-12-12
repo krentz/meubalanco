@@ -1,0 +1,26 @@
+{
+  "name": "Raio-X do mês · Meu Balanço",
+  "short_name": "Raio-X do mês",
+  "description": "Revisão mensal da fatura do cartão, com histórico guardado no seu aparelho.",
+  "id": "/raiox/7oOmoqeN0YKv/",
+  "start_url": "/raiox/7oOmoqeN0YKv/",
+  "scope": "/raiox/7oOmoqeN0YKv/",
+  "display": "standalone",
+  "background_color": "#0d0d0d",
+  "theme_color": "#1D9E75",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

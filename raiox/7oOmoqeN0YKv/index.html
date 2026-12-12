@@ -8,6 +8,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1D9E75">
 <link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/raiox/7oOmoqeN0YKv/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Raio-X do mês">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
@@ -136,6 +142,55 @@
   .navbar a:hover:not(.ativa){color:var(--text2);}
   .navbar a.oculto{display:none;}
   body.com-nav .wrap{padding-bottom:96px;}
+
+  /* ── revisão mensal (js/revisao-ui.js) ── */
+  .rv-inicio{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--text2);
+    background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-md);padding:11px 13px;margin-top:14px;}
+  .rv-inicio i{color:var(--green);font-size:17px;margin-top:1px;}
+  .rv-inicio strong{color:var(--text);}
+  .rv{margin-bottom:16px;}
+  .rv h2{margin-top:0;}
+  .rv h3{font-size:14px;margin:18px 0 8px;}
+  .rv-texto{font-size:13.5px;line-height:1.55;color:var(--text2);margin:0 0 10px;}
+  .rv-texto strong{color:var(--text);}
+  .rv-nota{font-size:12px;color:var(--text3);line-height:1.5;margin:0 0 12px;}
+  .rv-grade{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 6px;}
+  .rv-num{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-md);padding:11px 12px;}
+  .rv-rot{font-size:11.5px;color:var(--text2);margin-bottom:4px;}
+  .rv-val{font-size:16px;font-weight:600;font-family:var(--mono);font-variant-numeric:tabular-nums;}
+  .rv-delta{font-size:11.5px;margin-top:3px;}
+  .rv-bom{color:var(--green);} .rv-ruim{color:var(--red);} .rv-igual{color:var(--text3);}
+  .rv-lista{list-style:none;padding:0;margin:0;}
+  .rv-lista li{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--text2);
+    padding:8px 0;border-bottom:1px solid var(--border);}
+  .rv-lista li:last-child{border-bottom:none;}
+  .rv-lista strong{color:var(--text);}
+  .rv-lista i{font-size:17px;margin-top:1px;}
+  .rv-feito i{color:var(--green);} .rv-pendente i{color:var(--amber);} .rv-novo i{color:var(--blue);}
+  .rv-tabela-wrap{overflow-x:auto;}
+  .rv-tabela{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .rv-tabela th,.rv-tabela td{padding:7px 5px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;}
+  .rv-tabela thead th{font-weight:500;color:var(--text2);font-size:11.5px;}
+  .rv-tabela th[scope=row],.rv-tabela thead th:first-child{text-align:left;}
+  .rv-tabela td{font-family:var(--mono);}
+  .rv-tabela tr.rv-atual{background:var(--green-bg);}
+  .rv-tetos{border-top:1px solid var(--border);margin-top:16px;padding-top:12px;}
+  .rv-tetos summary{cursor:pointer;font-size:14px;font-weight:500;display:flex;align-items:center;gap:7px;}
+  .rv-tetos[open] summary{margin-bottom:10px;}
+  .rv-teto{padding:9px 0;border-bottom:1px solid var(--border);}
+  .rv-teto:last-child{border-bottom:none;}
+  .rv-teto-topo{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px;}
+  .rv-teto-topo span{font-family:var(--mono);color:var(--text2);}
+  .rv-teto-linha{display:flex;align-items:center;gap:8px;font-size:12.5px;}
+  .rv-teto-rot{color:var(--text3);}
+  .rv-teto-input{width:110px;font:inherit;font-family:var(--mono);font-size:14px;padding:7px 9px;border-radius:8px;
+    border:1px solid var(--border2);background:var(--bg3);color:var(--text);}
+  .rv-teto-input:focus-visible{outline:2px solid var(--blue);outline-offset:1px;}
+  .rv-barra{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden;margin-top:7px;}
+  .rv-barra span{display:block;height:100%;background:var(--green);}
+  .rv-barra span.estourou{background:var(--red);}
+  .apagar-hist{background:none;border:none;color:var(--text3);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;margin-top:8px;}
+  @media print{#revisao-mes .rv-tetos,.rv-inicio,.apagar-hist{display:none;}}
 </style>
 </head>
 <body data-modo="avulso">
@@ -192,6 +247,7 @@
       <i class="ti ti-alert-triangle" aria-hidden="true"></i>
       <div id="txt-erro"></div>
     </div>
+    <div id="revisao-inicio" class="rv-inicio oculto" role="note"></div>
   </section>
 
   <!-- ── 2. mapeamento manual (banco não reconhecido) ─────────────────────── -->
@@ -247,6 +303,9 @@
       <div id="txt-aviso-meses"></div>
     </div>
 
+    <!-- revisão mensal: comparação com o mês anterior, evolução, teto (js/revisao-ui.js) -->
+    <div id="revisao-mes"></div>
+
     <!-- conteúdo completo (destravado) -->
     <div id="res-completo" class="oculto"></div>
 
@@ -275,10 +334,10 @@
     <!-- avulso: oferta do app (o raiox-ui.js mostra junto com o resultado) -->
     <section id="upsell-app" class="oculto" style="margin-top:26px;">
       <div class="card">
-        <h2 style="margin-top:0;"><i class="ti ti-device-mobile"></i> Quer acompanhar isso todo mês?</h2>
-        <p class="mini" style="margin-bottom:12px;">No app Meu Balanço, os lançamentos desta fatura entram com um toque,
-          as contas fixas e as parcelas se lançam sozinhas nos próximos meses, e você vê quanto sobra antes de o mês acabar.
-          Vem com este Raio-X e o Método 30 dias.</p>
+        <h2 style="margin-top:0;"><i class="ti ti-device-mobile"></i> Quer ver o mês inteiro, não só o cartão?</h2>
+        <p class="mini" style="margin-bottom:12px;">Aqui você revisa a fatura. No app Meu Balanço entram também a conta, o Pix e o dinheiro:
+          os lançamentos desta fatura entram com um toque, as contas fixas e as parcelas se lançam sozinhas, e você vê quanto sobra
+          antes de o mês acabar. Vem com este Raio-X e o Método 30 dias.</p>
         <a class="btn btn-primario btn-bloco" href="/completo/" target="_blank" rel="noopener">Conhecer o Meu Balanço Completo</a>
       </div>
     </section>
@@ -289,14 +348,18 @@
     </div>
   </section>
 
+  <div id="guarda"></div>
+
   <div class="rodape">
     Meu Balanço — Raio-X da Fatura · Dúvidas: suporte.meubalanco@gmail.com<br>
     Processamento 100% local. Conteúdo educativo sobre orçamento, dívidas e reserva.
-    Não é recomendação de investimento.
+    Não é recomendação de investimento.<br>
+    <button type="button" class="apagar-hist" id="apagar-historico">Apagar meu histórico deste aparelho</button>
   </div>
 </div>
 
 
 <script type="module" src="/js/raiox-ui.js"></script>
+<script type="module" src="/js/revisao-ui.js"></script>
 </body>
 </html>

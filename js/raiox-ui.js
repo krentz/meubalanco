@@ -325,6 +325,9 @@ function renderizar() {
   if (el('upsell-app')) mostrar('upsell-app', true);
 
   desenharCard(r.card);
+
+  // Avulso: a revisão mensal (js/revisao-ui.js, carregado só nessa página) guarda o resumo do mês.
+  if (AVULSO) document.dispatchEvent(new CustomEvent('raiox:resultado', { detail: r }));
 }
 
 const bloco = (icone, rot, val, sub) => `
@@ -652,6 +655,7 @@ el('btn-outro').addEventListener('click', () => {
   try { sessionStorage.removeItem('mbImportarPendente'); } catch (e) {}
   mostrar('etapa-resultado', false);
   mostrar('etapa-envio', true);
+  if (AVULSO) document.dispatchEvent(new Event('raiox:limpo'));
   window.scrollTo({ top: 0 });
 });
 

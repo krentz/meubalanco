@@ -12,6 +12,8 @@ import {
 } from './lib/metodo.js';
 import { CONTEUDO, FECHAMENTO } from './lib/conteudo-metodo-avulso.js';
 import { escaparHtml as escapar } from './lib/html.js';
+import { exportarProgresso, importarProgresso } from './lib/copia-metodo.js';
+import { montarGuarda, pedirParaNaoApagar } from './guardar-aparelho.js';
 
 const CHAVE = 'metodoAvulso:v1';
 // Cópia da planilha (aba "Comece aqui" explica). Vazio = o bloco não aparece.
@@ -39,6 +41,7 @@ let avisoGravacao = false;
 function salvar() {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(estado));
+    pedirParaNaoApagar();
   } catch (e) {
     // Aba anônima ou armazenamento cheio: a página continua, mas avisa uma vez.
     if (!avisoGravacao) {
@@ -525,6 +528,22 @@ if (apagar) apagar.addEventListener('click', () => {
   apagar.dataset.confirmar = '';
   apagar.textContent = 'Apagar meus dados deste aparelho';
   renderizar();
+});
+
+// ── Proteções: cópia em arquivo, tela de início ─────────────────────────────
+montarGuarda(el('guarda'), {
+  oQue: 'progresso',
+  nomeArquivo: () => `metodo-30-dias-progresso-${new Date().toISOString().slice(0, 10)}.json`,
+  exportar: () => exportarProgresso(estado),
+  importar: (texto) => {
+    const r = importarProgresso(texto);
+    if (!r.ok) return r;
+    estado = r.estado;
+    semanaAberta = null;
+    salvar();
+    renderizar();
+    return { ok: true, mensagem: 'Cópia carregada. Seu progresso foi restaurado.' };
+  },
 });
 
 renderizar();

@@ -1,0 +1,26 @@
+{
+  "name": "Método 30 dias · Meu Balanço",
+  "short_name": "Método 30 dias",
+  "description": "Quatro semanas para organizar o dinheiro, com o progresso guardado no seu aparelho.",
+  "id": "/metodo/xPx5eoCKqe7D/",
+  "start_url": "/metodo/xPx5eoCKqe7D/",
+  "scope": "/metodo/xPx5eoCKqe7D/",
+  "display": "standalone",
+  "background_color": "#0d0d0d",
+  "theme_color": "#1D9E75",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
