@@ -12,6 +12,7 @@
 
 import { normalizarTexto } from './valores.js';
 import { descricaoSemParcela, extrairParcela } from './parcelas.js';
+import { classificarEncargo } from './encargos.js';
 
 /** Estabelecimentos que são assinatura por natureza. */
 const CATALOGO_ASSINATURAS = [
@@ -70,6 +71,9 @@ export function detectarAssinaturas(transacoes, { mesesCobertos = [] } = {}) {
     // Parcelado não é assinatura: é uma compra única dividida. Fica de fora
     // para não inflar o total "mensal recorrente".
     if (extrairParcela(t.descricao)) continue;
+    // Encargo (juros, anuidade, seguro embutido...) já aparece em "Juros e
+    // tarifas". Contar de novo aqui duplicava o item na lista de cortes.
+    if (classificarEncargo(t.descricao)) continue;
     const chave = chaveEstabelecimento(t.descricao);
     if (!chave) continue;
     if (!grupos.has(chave)) grupos.set(chave, { chave, exemplo: t.descricao, lancamentos: [] });

@@ -574,3 +574,15 @@ describe('card de compartilhamento — privacidade', () => {
     expect(limpo.linhas).toEqual([]);
   });
 });
+
+describe('encargo não vira assinatura', () => {
+  it('seguro embutido e anuidade ficam só nos encargos, mesmo com palavra de catálogo', () => {
+    const tx = [
+      { data: '2026-10-10', descricao: 'SEGURO PROTECAO CARTAO', valor: -12.9 },
+      { data: '2026-10-10', descricao: 'ANUIDADE CARTAO', valor: -32 },
+      { data: '2026-10-02', descricao: 'ASSINATURA STREAMING FILMES', valor: -55.9 },
+    ];
+    const r = detectarAssinaturas(tx, { mesesCobertos: ['2026-10'] });
+    expect(r.itens.map(i => i.estabelecimento)).toEqual(['ASSINATURA STREAMING FILMES']);
+  });
+});
