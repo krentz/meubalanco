@@ -84,6 +84,29 @@ export const PRODUTOS = {
  * agendamento nenhum e o fluxo do Diagnóstico vai de "questionário" direto para
  * "aguardando análise". Preencher a URL liga o passo de agendar sem mais nada.
  */
+/**
+ * Produtos avulsos vendidos na Cakto, cada um com a sua página (sem login,
+ * fora do app). Não entram em PRODUTOS porque não mexem em acesso nem nas
+ * abas do app: servem às páginas que oferecem cada um (ex.: a trava da
+ * prévia grátis do Raio-X).
+ */
+export const AVULSOS = {
+  raio_x: {
+    nome: 'Raio-X da Fatura',
+    preco: 27,
+    precoLabel: 'R$ 27',
+    checkoutUrl: 'https://pay.cakto.com.br/3935css_1452136',
+    pagina: '/raio-x-da-fatura/',
+  },
+  metodo: {
+    nome: 'Método 30 dias',
+    preco: 27,
+    precoLabel: 'R$ 27',
+    checkoutUrl: 'https://pay.cakto.com.br/xotnkdr_1450464',
+    pagina: '/metodo-30-dias/',
+  },
+};
+
 export const AGENDAMENTO = {
   url: '',
   duracaoMin: 60,

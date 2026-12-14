@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-pixel="on">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Balanço: por onde começar</title>
+<meta name="description" content="Ferramentas simples para organizar o seu dinheiro: Raio-X da Fatura, Método 30 dias, Desafio 2027 e o Meu Balanço Completo.">
+<meta name="theme-color" content="#0d0d0d">
+<meta property="og:title" content="Meu Balanço: por onde começar">
+<meta property="og:description" content="Escolha pelo que você precisa: ver para onde vai o dinheiro do cartão, organizar tudo em 30 dias ou juntar dinheiro em 2027.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<style>
+  body{line-height:1.5;}
+  .wrap{max-width:560px;}
+  .perfil{display:flex;flex-direction:column;align-items:center;text-align:center;margin:8px 0 26px;}
+  .perfil img{width:84px;height:84px;border-radius:50%;border:1px solid var(--border2);margin-bottom:12px;}
+  .perfil h1{font-size:26px;line-height:1.15;letter-spacing:-.02em;margin-bottom:6px;}
+  .perfil p{color:var(--text2);font-size:14.5px;max-width:40ch;margin:0;}
+  .pergunta{font-size:13px;color:var(--text2);margin:0 0 10px 2px;}
+  .opcoes{display:grid;gap:10px;}
+  a.opcao{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;text-decoration:none;color:var(--text);
+    background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;transition:border-color .15s ease;}
+  a.opcao:hover{border-color:var(--border2);}
+  .opcao .ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    background:var(--bg3);font-size:21px;}
+  .opcao .nec{display:block;font-size:12.5px;color:var(--text2);}
+  .opcao .nome{display:block;font-size:15.5px;font-weight:600;margin-top:1px;}
+  .opcao .preco{font-family:var(--mono);font-size:14px;color:var(--text);white-space:nowrap;}
+  .opcao.raiox .ic{color:var(--amber);} .opcao.metodo .ic{color:var(--blue);} .opcao.desafio .ic{color:var(--green);}
+  a.opcao.completo{background:linear-gradient(160deg,rgba(29,158,117,.18),rgba(29,158,117,.04) 70%);border-color:var(--green-border);}
+  .opcao.completo .ic{background:var(--green);color:#fff;}
+  .opcao.completo .inclui{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;}
+  .gratis{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:18px;font-size:14px;color:var(--text2);text-align:center;}
+  .gratis a{color:var(--green);font-weight:500;}
+  .confianca{display:grid;gap:8px;margin-top:28px;font-size:13px;color:var(--text2);}
+  .confianca div{display:flex;gap:9px;align-items:flex-start;}
+  .confianca i{color:var(--green);font-size:17px;flex-shrink:0;}
+  .rodape{margin-top:40px;padding-top:18px;border-top:1px solid var(--border);font-size:12px;color:var(--text3);line-height:1.6;}
+  .rodape a{color:var(--text2);}
+  .vendedor{margin-top:10px;}
+  a:focus-visible{outline:2px solid var(--green);outline-offset:3px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <div class="perfil">
+      <img src="/icon-192.png" alt="">
+      <h1>Por onde você quer começar?</h1>
+      <p>Ferramentas simples para ver para onde vai o seu dinheiro e decidir o que fazer com ele.</p>
+    </div>
+
+    <p class="pergunta">Escolha pelo que você precisa agora:</p>
+    <div class="opcoes">
+      <a class="opcao raiox js-produto" data-produto="raio-x" href="/raio-x-da-fatura/">
+        <span class="ic"><i class="ti ti-scan" aria-hidden="true"></i></span>
+        <span><span class="nec">Ver para onde vai o dinheiro do cartão</span><span class="nome">Raio-X da Fatura</span></span>
+        <span class="preco">R$ 27</span></a>
+      <a class="opcao metodo js-produto" data-produto="metodo" href="/metodo-30-dias/">
+        <span class="ic"><i class="ti ti-calendar-check" aria-hidden="true"></i></span>
+        <span><span class="nec">Um passo a passo para organizar tudo</span><span class="nome">Método 30 dias</span></span>
+        <span class="preco">R$ 27</span></a>
+      <a class="opcao desafio js-produto" data-produto="desafio" href="/desafio-2027/">
+        <span class="ic"><i class="ti ti-pig-money" aria-hidden="true"></i></span>
+        <span><span class="nec">Juntar dinheiro ao longo de 2027</span><span class="nome">Desafio 2027</span></span>
+        <span class="preco">R$ 27</span></a>
+      <a class="opcao completo js-produto" data-produto="completo" href="/completo/">
+        <span class="ic"><i class="ti ti-star" aria-hidden="true"></i></span>
+        <span><span class="nec">Tudo junto</span><span class="nome">Meu Balanço Completo</span>
+          <span class="inclui">App + Raio-X + Método 30 dias</span></span>
+        <span class="preco">R$ 47</span></a>
+    </div>
+
+    <div class="gratis"><i class="ti ti-gift" aria-hidden="true"></i>
+      <span>Quer testar antes? <a href="/raio-x/">Faça o Raio-X grátis com a sua fatura</a>.</span></div>
+
+    <div class="confianca">
+      <div><i class="ti ti-receipt" aria-hidden="true"></i><span>Pagamento único, sem mensalidade.</span></div>
+      <div><i class="ti ti-shield-check" aria-hidden="true"></i><span>7 dias de garantia em todos os produtos.</span></div>
+      <div><i class="ti ti-shield-lock" aria-hidden="true"></i><span>A sua fatura é lida no seu aparelho e não é enviada para ninguém.</span></div>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <div><a class="js-suporte" href="mailto:suporte.meubalanco@gmail.com">Suporte</a> &nbsp; <a href="/">Entrar no app</a></div>
+    <!-- Decreto 7.962/2013: nome, CPF ou CNPJ, endereço e e-mail do vendedor. -->
+    <div class="vendedor">Vendido por Rafael Krentz, CPF 005.813.150-73. Endereço: Rua Dário Totta, 215, Teresópolis,
+      Porto Alegre/RS, CEP 90840-290. Contato: <a class="js-suporte js-suporte-email" href="mailto:suporte.meubalanco@gmail.com">suporte.meubalanco@gmail.com</a>.
+      Pagamento processado pela Cakto.</div>
+    <div>Conteúdo educativo sobre orçamento. Não é recomendação de investimento.</div>
+  </footer>
+</div>
+
+<script type="module">
+  import { SUPORTE } from '/js/config.js';
+  import { pageView, verConteudo } from '/js/pixel.js';
+  if (SUPORTE && SUPORTE.email) {
+    document.querySelectorAll('.js-suporte').forEach(a => { a.href = 'mailto:' + SUPORTE.email; });
+    document.querySelectorAll('.js-suporte-email').forEach(a => { a.textContent = SUPORTE.email; });
+  }
+  pageView();
+  // Qual produto a pessoa escolheu na página da bio (para saber o que puxa mais).
+  document.querySelectorAll('.js-produto').forEach(a => {
+    a.addEventListener('click', () => verConteudo({ content_name: 'comece-' + a.dataset.produto }));
+  });
+</script>
+</body>
+</html>

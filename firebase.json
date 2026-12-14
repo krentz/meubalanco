@@ -68,7 +68,7 @@
         ]
       },
       {
-        "regex": "^/(completo|desafio-2027|raio-x-da-fatura|metodo-30-dias)(/.*)?$",
+        "regex": "^/(completo|desafio-2027|raio-x-da-fatura|metodo-30-dias|comece)(/.*)?$",
         "headers": [
           {
             "key": "Content-Security-Policy",

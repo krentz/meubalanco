@@ -9,7 +9,7 @@
 
 import { gerarRaioX, fmtBR } from './lib/raiox.js';
 import { BANCOS_SUPORTADOS } from './lib/bancos.js';
-import { PRODUTOS, ACESSOS, SUPORTE } from './config.js';
+import { PRODUTOS, ACESSOS, SUPORTE, AVULSOS } from './config.js';
 import { normalizar as normalizarAcessos, vazio as acessosVazios, abaVisivel } from './lib/entitlements.js';
 import { pageView, verConteudo, iniciarCheckout } from './pixel.js';
 import { lerFaturaPDF } from './lib/fatura-pdf.js';
@@ -307,11 +307,15 @@ function renderizar() {
     el('res-tranca').innerHTML = montarTranca(r);
     mostrar('res-tranca', true);
     mostrar('res-completo', false);
-    const btn = el('btn-comprar-raiox');
-    if (btn) btn.addEventListener('click', () => {
-      iniciarCheckout({ content_name: 'raio-x', value: PRODUTOS.raio_x.preco, currency: 'BRL' });
-      const url = PRODUTOS.raio_x.checkoutUrl;
-      if (url) window.open(url, '_blank', 'noopener');
+    // Os botões são links de verdade (abrem o checkout numa aba nova); aqui só
+    // avisamos o Pixel de qual oferta a pessoa escolheu.
+    const btnRaiox = el('btn-comprar-raiox');
+    if (btnRaiox) btnRaiox.addEventListener('click', () => {
+      iniciarCheckout({ content_name: 'raio-x-avulso', value: AVULSOS.raio_x.preco, currency: 'BRL' });
+    });
+    const btnCompleto = el('btn-comprar-completo');
+    if (btnCompleto) btnCompleto.addEventListener('click', () => {
+      iniciarCheckout({ content_name: 'meu-balanco-completo', value: PRODUTOS.raio_x.preco, currency: 'BRL' });
     });
   }
 
@@ -486,8 +490,11 @@ const secao = (icone, titulo, corpo, pe) => `
   </section>`;
 
 function montarTranca(r) {
-  const p = PRODUTOS.raio_x;
-  const temLink = !!p.checkoutUrl;
+  // Duas ofertas: o Raio-X avulso (o próximo passo natural de quem veio testar)
+  // e o Completo, para quem quer também o app. O que cada uma faz fica escrito
+  // aqui, antes do botão, para a pessoa saber o que está comprando.
+  const raiox = AVULSOS.raio_x;
+  const completo = PRODUTOS.raio_x; // o Completo: é ele que libera o Raio-X dentro do app
   return `
   <div class="trancado">
     <div class="trancado-conteudo" aria-hidden="true">
@@ -503,19 +510,35 @@ function montarTranca(r) {
     <div class="trancado-capa">
       <i class="ti ti-lock" aria-hidden="true"></i>
       <div class="t">O relatório completo tem ${r.previa.itensNoRelatorioCompleto} itens detalhados</div>
-      <div class="s">Você acabou de ver os totais. O relatório completo mostra
-        <strong>quais</strong> assinaturas, <strong>quais</strong> parcelas e
-        <strong>quanto</strong> de cada encargo — com nome e valor de cada um.
-        Junto vem o app Meu Balanço, para importar a fatura e acompanhar o mês.</div>
-      ${temLink
-        ? `<button class="btn btn-primario" id="btn-comprar-raiox" style="margin-top:4px;">
-             <i class="ti ti-lock-open"></i> Destravar relatório + app por ${p.precoLabel}</button>
-           <div class="mini apagado">Pagamento único, acesso para sempre e 7 dias de garantia.
-             <a href="/completo/">Ver tudo o que vem junto</a>.</div>`
-        : `<div class="mini apagado" style="margin-top:4px;">
-             Link de compra ainda não configurado.<br>Preencha <code>checkoutUrl</code> em <code>js/config.js</code>.</div>`}
-      <div class="mini apagado">Já comprou? <a href="/">Entre com o e-mail da compra</a> e volte aqui.</div>
+      <div class="s">Você viu os totais. A versão paga mostra <strong>quais</strong> são e <strong>quanto</strong> custa cada um.</div>
     </div>
+  </div>
+
+  <div class="oferta-raiox">
+    <h3>O que você destrava com o Raio-X da Fatura</h3>
+    <ul>
+      <li><i class="ti ti-check" aria-hidden="true"></i><span>O nome e o valor de cada assinatura, parcela, juro e tarifa da sua fatura</span></li>
+      <li><i class="ti ti-check" aria-hidden="true"></i><span>Uma lista de cortes para marcar, com a soma do que você economiza por mês e por ano</span></li>
+      <li><i class="ti ti-check" aria-hidden="true"></i><span>Todo mês, a revisão compara com o mês anterior e mostra se os seus cortes aconteceram</span></li>
+      <li><i class="ti ti-check" aria-hidden="true"></i><span>A evolução mês a mês e um teto para cada categoria</span></li>
+      <li><i class="ti ti-check" aria-hidden="true"></i><span>Seis meses de aulas curtas, uma nova a cada 30 dias</span></li>
+      <li><i class="ti ti-check" aria-hidden="true"></i><span>O relatório completo em PDF, para guardar</span></li>
+    </ul>
+    <a class="btn btn-primario btn-bloco" id="btn-comprar-raiox" href="${raiox.checkoutUrl}" target="_blank" rel="noopener">
+      <i class="ti ti-lock-open" aria-hidden="true"></i> Destravar o Raio-X por ${raiox.precoLabel}</a>
+    <div class="mini apagado oferta-nota">Pagamento único, sem mensalidade e com 7 dias de garantia.
+      <a href="${raiox.pagina}" target="_blank" rel="noopener">Ver os detalhes</a>.</div>
+
+    <div class="oferta-ou">
+      <div class="mini"><strong>Quer também controlar o mês inteiro?</strong> O Meu Balanço Completo traz o Raio-X, o app
+        (conta, cartão, Pix e dinheiro) e o Método 30 dias.</div>
+      <a class="btn btn-bloco" id="btn-comprar-completo" href="${completo.checkoutUrl}" target="_blank" rel="noopener">
+        Meu Balanço Completo por ${completo.precoLabel}</a>
+      <div class="mini apagado oferta-nota"><a href="/completo/" target="_blank" rel="noopener">Ver tudo o que vem no Completo</a>.</div>
+    </div>
+
+    <div class="mini apagado oferta-nota">Já comprou o Raio-X? Ele abre pelo link da sua área de membros.
+      Tem o Completo? <a href="/">Entre com o e-mail da compra</a> e volte aqui.</div>
   </div>`;
 }
 
