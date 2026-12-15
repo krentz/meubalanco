@@ -150,6 +150,25 @@
   .junto{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;
     background:var(--bg2);border:1px dashed var(--border2);border-radius:var(--r-lg);padding:18px 16px;}
   .junto p{margin:0;max-width:46ch;}
+  /* ── veja funcionando (vídeo) ── */
+  .demo{display:grid;gap:22px;align-items:center;}
+  @media(min-width:640px){.demo{grid-template-columns:minmax(0,300px) 1fr;gap:32px;}}
+  .demo-video{position:relative;width:100%;max-width:300px;margin:0 auto;aspect-ratio:9/16;border-radius:22px;overflow:hidden;
+    background:#000;border:1px solid var(--border2);box-shadow:0 18px 40px rgba(0,0,0,.35);}
+  .demo-video video{display:block;width:100%;height:100%;object-fit:cover;}
+  .demo p{margin:0 0 14px;max-width:44ch;}
+  .capitulos{list-style:none;margin:0;padding:0;display:grid;gap:6px;}
+  .capitulos button{display:flex;gap:12px;align-items:baseline;width:100%;text-align:left;background:none;border:1px solid transparent;
+    border-radius:10px;padding:9px 10px;color:var(--text2);font:inherit;font-size:14.5px;cursor:pointer;min-height:44px;}
+  .capitulos button:hover,.capitulos button.atual{border-color:var(--border2);color:var(--text);background:var(--bg2);}
+  .capitulos button:focus-visible{outline:2px solid var(--green);outline-offset:2px;}
+  .demo-play{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;
+    background:var(--green);color:#06120d;border:0;border-radius:999px;padding:14px 22px;font:inherit;font-weight:600;font-size:16px;
+    cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.45);min-height:48px;white-space:nowrap;}
+  .demo-play i{font-size:22px;}
+  .demo-play:focus-visible{outline:3px solid #fff;outline-offset:3px;}
+  .demo-video.tocando .demo-play{display:none;}
+  .capitulos time{font-family:var(--mono);font-size:12.5px;color:var(--green);min-width:34px;}
 </style>
 </head>
 <body>
@@ -193,6 +212,31 @@
         <div class="exemplo">Valores ilustrativos. A estimativa é conservadora: conta só 40% das assinaturas, porque ninguém corta todas.</div>
       </div>
     </div>
+
+    <section aria-labelledby="t-demo">
+      <h2 id="t-demo">Veja funcionando</h2>
+      <div class="demo">
+        <div class="demo-video">
+          <video id="demo-video" playsinline preload="none" poster="/midia/raio-x-demo.jpg"
+            aria-label="Vídeo: o Raio-X da Fatura lendo uma fatura de exemplo">
+            <source src="/midia/raio-x-demo.mp4" type="video/mp4">
+          </video>
+          <button type="button" class="demo-play" id="demo-play"><i class="ti ti-player-play" aria-hidden="true"></i> Assistir ao vídeo</button>
+        </div>
+        <div>
+          <p>Um minuto com uma fatura de exemplo: do envio do arquivo até a revisão do mês seguinte.</p>
+          <ul class="capitulos" aria-label="Partes do vídeo">
+            <li><button type="button" data-t="0"><time>0:00</time><span>Pra onde foi o dinheiro?</span></button></li>
+            <li><button type="button" data-t="27.2"><time>0:27</time><span>Enviar a fatura</span></button></li>
+            <li><button type="button" data-t="32.8"><time>0:32</time><span>Quanto dá para cortar por ano</span></button></li>
+            <li><button type="button" data-t="40.6"><time>0:40</time><span>Marcar os cortes</span></button></li>
+            <li><button type="button" data-t="49.7"><time>0:49</time><span>A revisão do mês seguinte</span></button></li>
+            <li><button type="button" data-t="61.6"><time>1:01</time><span>A evolução, mês a mês</span></button></li>
+          </ul>
+        </div>
+      </div>
+      <p class="exemplo" style="margin-top:12px;font-size:12.5px;">História e valores fictícios, para demonstração.</p>
+    </section>
 
     <section aria-labelledby="t-privacidade">
       <div class="selo-privacidade">
@@ -324,7 +368,7 @@
 <script type="module">
   // Checkout e preço do produto avulso ficam aqui (não estão no js/config.js, que serve o app).
   import { SUPORTE } from '/js/config.js';
-  import { iniciarCheckout, pageView } from '/js/pixel.js';
+  import { iniciarCheckout, pageView, verConteudo } from '/js/pixel.js';
   document.querySelectorAll('.js-comprar').forEach(a => {
     a.addEventListener('click', () => iniciarCheckout({ content_name: 'raio-x-avulso', value: 27, currency: 'BRL' }));
   });
@@ -333,6 +377,29 @@
     document.querySelectorAll('.js-suporte-email').forEach(a => { a.textContent = SUPORTE.email; });
   }
   pageView();
+  // Vídeo de demonstração: capítulos levam ao trecho; o primeiro play conta como "ver conteúdo".
+  const video = document.getElementById('demo-video');
+  if (video) {
+    const caps = [...document.querySelectorAll('.capitulos button')];
+    caps.forEach(b => b.addEventListener('click', () => {
+      const t = Number(b.dataset.t) || 0;
+      // Antes de carregar (preload="none"), o tempo só pode ser trocado depois dos metadados.
+      if (video.readyState >= 1) video.currentTime = t;
+      else video.addEventListener('loadedmetadata', () => { video.currentTime = t; }, { once: true });
+      video.play().catch(() => {});
+    }));
+    video.addEventListener('timeupdate', () => {
+      let atual = caps[0];
+      caps.forEach(b => { if (video.currentTime >= Number(b.dataset.t)) atual = b; });
+      caps.forEach(b => b.classList.toggle('atual', b === atual));
+    });
+    const caixa = video.closest('.demo-video');
+    document.getElementById('demo-play').addEventListener('click', () => video.play().catch(() => {}));
+    // Os controles do navegador só aparecem depois do play: antes, a capa fica limpa, com o botão.
+    video.addEventListener('play', () => { caixa.classList.add('tocando'); video.controls = true; });
+    let contou = false;
+    video.addEventListener('play', () => { if (!contou) { contou = true; verConteudo({ content_name: 'video-raio-x' }); } });
+  }
 </script>
 <script>
   // A leitura da fatura: uma passada só, ao carregar. Sem movimento para quem pediu menos movimento.

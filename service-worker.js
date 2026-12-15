@@ -1,4 +1,4 @@
-const CACHE = 'meubalanco-v29';
+const CACHE = 'meubalanco-v30';
 
 // Casca do app, pré-cacheada na instalação.
 const ASSETS = [
@@ -95,6 +95,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
   if (!sameOrigin && !CDN_CACHEAVEIS.has(url.hostname)) return;
+  // Vídeos ficam com o navegador (pedidos em partes, sem cache do SW).
+  if (sameOrigin && url.pathname.startsWith('/midia/')) return;
   const isNavigation = req.mode === 'navigate' ||
     (req.headers.get('accept') || '').includes('text/html');
 
